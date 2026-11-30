@@ -316,7 +316,9 @@ class _AdminCancelamentosPageState extends State<AdminCancelamentosPage> {
       body: _loading
           ? const Center(child: KuponLoader())
           : SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: EdgeInsets.all(
+                MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -556,40 +558,50 @@ class _AdminCancelamentosPageState extends State<AdminCancelamentosPage> {
       );
     }
 
-    return Row(
-      children: [
-        Expanded(
-          child: kpi(
-            'Contestações abertas',
-            contested.toString(),
-            const Color(0xFFFF1F48),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: kpi(
-            'Dívidas pendentes',
-            pending.toString(),
-            const Color(0xFFFFB74D),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: kpi(
-            'Canceladores pagos',
-            paid.toString(),
-            const Color(0xFF4CAF88),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: kpi(
-            'Comps. a regularizar',
-            '$compsPending Kz',
-            const Color(0xFFFFB74D),
-          ),
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cardWidth = constraints.maxWidth < 560
+            ? constraints.maxWidth
+            : (constraints.maxWidth - 30) / 4;
+        return Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            SizedBox(
+              width: cardWidth,
+              child: kpi(
+                'Contestações abertas',
+                contested.toString(),
+                const Color(0xFFFF1F48),
+              ),
+            ),
+            SizedBox(
+              width: cardWidth,
+              child: kpi(
+                'Dívidas pendentes',
+                pending.toString(),
+                const Color(0xFFFFB74D),
+              ),
+            ),
+            SizedBox(
+              width: cardWidth,
+              child: kpi(
+                'Canceladores pagos',
+                paid.toString(),
+                const Color(0xFF4CAF88),
+              ),
+            ),
+            SizedBox(
+              width: cardWidth,
+              child: kpi(
+                'Comps. a regularizar',
+                '$compsPending Kz',
+                const Color(0xFFFFB74D),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -643,7 +655,7 @@ class _AdminCancelamentosPageState extends State<AdminCancelamentosPage> {
   Widget _buildEmpty(String text) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? 16 : 24),
       decoration: BoxDecoration(
         color: AppTheme.surfaceContainer,
         borderRadius: BorderRadius.circular(14),

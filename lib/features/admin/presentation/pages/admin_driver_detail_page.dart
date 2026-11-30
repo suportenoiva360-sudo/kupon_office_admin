@@ -223,6 +223,28 @@ class _AdminDriverDetailPageState extends State<AdminDriverDetailPage> {
 
     return Scaffold(
       backgroundColor: AppTheme.surface,
+      appBar: AppBar(
+        backgroundColor: AppTheme.surface,
+        elevation: 0,
+        leading: IconButton(
+          tooltip: 'Voltar aos utilizadores',
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/usuarios');
+            }
+          },
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: Text(
+          'Ficha do motorista',
+          style: GoogleFonts.spaceGrotesk(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
       body: Column(
         children: [
           Expanded(
@@ -385,78 +407,89 @@ class _AdminDriverDetailPageState extends State<AdminDriverDetailPage> {
     final packageUsed = _driver?['package_trips_used'] as int? ?? 0;
     final totalEarnings = _stats?['total_earnings'] as int? ?? 0;
 
-    return Row(
-      children: [
-        _statCard(
-          Icons.star_rounded,
-          rating,
-          'Avaliação',
-          AppTheme.primaryContainer,
+    final cards = <(IconData, String, String, Color)>[
+      (Icons.star_rounded, rating, 'Avaliação', AppTheme.primaryContainer),
+      (
+        Icons.directions_car_rounded,
+        '$totalTrips',
+        'Viagens',
+        const Color(0xFF7B8CDE),
+      ),
+      (
+        Icons.card_giftcard_rounded,
+        '$freeRides',
+        'Grátis restantes',
+        const Color(0xFF4CAF88),
+      ),
+      (
+        Icons.account_balance_wallet_rounded,
+        'Kz ${formatNumber(totalEarnings)}',
+        'Ganhos',
+        const Color(0xFF4CAF88),
+      ),
+      if (packageActive)
+        (
+          Icons.inventory_2_rounded,
+          '$packageUsed',
+          'Usadas do pacote',
+          const Color(0xFFE0A93E),
         ),
-        const SizedBox(width: 12),
-        _statCard(
-          Icons.directions_car_rounded,
-          '$totalTrips',
-          'Viagens',
-          const Color(0xFF7B8CDE),
-        ),
-        const SizedBox(width: 12),
-        _statCard(
-          Icons.card_giftcard_rounded,
-          '$freeRides',
-          'Grátis restantes',
-          const Color(0xFF4CAF88),
-        ),
-        const SizedBox(width: 12),
-        _statCard(
-          Icons.account_balance_wallet_rounded,
-          'Kz ${formatNumber(totalEarnings)}',
-          'Ganhos',
-          const Color(0xFF4CAF88),
-        ),
-        if (packageActive) ...[
-          const SizedBox(width: 12),
-          _statCard(
-            Icons.inventory_2_rounded,
-            '$packageUsed',
-            'Usadas do pacote',
-            const Color(0xFFE0A93E),
-          ),
-        ],
-      ],
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth < 560 ? 2 : 4;
+        const spacing = 12.0;
+        final cardWidth =
+            (constraints.maxWidth - spacing * (columns - 1)) / columns;
+
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: [
+            for (final card in cards)
+              SizedBox(
+                width: cardWidth,
+                child: _statCard(card.$1, card.$2, card.$3, card.$4),
+              ),
+          ],
+        );
+      },
     );
   }
 
   Widget _statCard(IconData icon, String value, String label, Color color) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
-        decoration: BoxDecoration(
-          color: AppTheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppTheme.outlineVariant),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: color, size: 20),
-            const SizedBox(height: 6),
-            Text(
-              value,
-              style: GoogleFonts.spaceGrotesk(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: const Color(0xFFE5E2E1),
-              ),
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.outlineVariant),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 20),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.spaceGrotesk(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: const Color(0xFFE5E2E1),
             ),
-            Text(
-              label,
-              style: GoogleFonts.spaceGrotesk(
-                fontSize: 10,
-                color: const Color(0xFFE2BFB0).withValues(alpha: 0.6),
-              ),
+          ),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.spaceGrotesk(
+              fontSize: 10,
+              color: const Color(0xFFE2BFB0).withValues(alpha: 0.6),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -542,7 +575,7 @@ class _AdminDriverDetailPageState extends State<AdminDriverDetailPage> {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppTheme.surfaceContainerHighest,
+            color: AppTheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: AppTheme.outlineVariant),
           ),
@@ -596,7 +629,7 @@ class _AdminDriverDetailPageState extends State<AdminDriverDetailPage> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppTheme.surfaceContainerHighest,
+        color: AppTheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppTheme.outlineVariant),
       ),
@@ -621,16 +654,11 @@ class _AdminDriverDetailPageState extends State<AdminDriverDetailPage> {
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 3,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: statusColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: statusColor.withValues(alpha: 0.4),
-                  ),
+                  border: Border.all(color: statusColor.withValues(alpha: 0.4)),
                 ),
                 child: Text(
                   statusLabel,
@@ -686,7 +714,7 @@ class _AdminDriverDetailPageState extends State<AdminDriverDetailPage> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppTheme.surfaceContainerHighest,
+        color: AppTheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppTheme.outlineVariant),
       ),
@@ -850,7 +878,7 @@ class _AdminDriverDetailPageState extends State<AdminDriverDetailPage> {
         trip['pickup_lat'] != null && trip['destination_lat'] != null;
 
     return Material(
-      color: AppTheme.surfaceContainerHighest,
+      color: AppTheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),

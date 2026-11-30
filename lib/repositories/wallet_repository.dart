@@ -18,12 +18,15 @@ class WalletRepository {
     String description,
     String type,
   ) async {
-    await _client.rpc('add_credits', params: {
-      'p_user_id': userId,
-      'p_amount': amount,
-      'p_description': description,
-      'p_type': type,
-    });
+    await _client.rpc(
+      'add_credits',
+      params: {
+        'p_user_id': userId,
+        'p_amount': amount,
+        'p_description': description,
+        'p_type': type,
+      },
+    );
   }
 
   Future<void> deductCredits(
@@ -32,12 +35,15 @@ class WalletRepository {
     String description,
     String? tripId,
   ) async {
-    await _client.rpc('deduct_credits', params: {
-      'p_user_id': userId,
-      'p_amount': amount,
-      'p_description': description,
-      'p_trip_id': tripId,
-    });
+    await _client.rpc(
+      'deduct_credits',
+      params: {
+        'p_user_id': userId,
+        'p_amount': amount,
+        'p_description': description,
+        'p_trip_id': tripId,
+      },
+    );
   }
 
   Future<List<Map<String, dynamic>>> getHistory(String userId) async {
@@ -67,8 +73,9 @@ class WalletRepository {
           .inFilter('type', ['trip_payment', 'trip_hold_release'])
           .order('created_at', ascending: false)
           .limit(50);
-      final settledTrips =
-          settled.map((r) => r['trip_id'] as String? ?? '').toSet();
+      final settledTrips = settled
+          .map((r) => r['trip_id'] as String? ?? '')
+          .toSet();
       var total = 0;
       for (final h in holds) {
         final tripId = h['trip_id'] as String?;
@@ -88,11 +95,14 @@ class WalletRepository {
     int amount,
     String? note,
   ) async {
-    await _client.rpc('transfer_credits', params: {
-      'p_from_user_id': fromUserId,
-      'p_to_user_id': toUserId,
-      'p_amount': amount,
-      'p_note': note,
-    });
+    await _client.rpc(
+      'transfer_credits',
+      params: {
+        'p_from_user_id': fromUserId,
+        'p_to_user_id': toUserId,
+        'p_amount': amount,
+        'p_note': note,
+      },
+    );
   }
 }

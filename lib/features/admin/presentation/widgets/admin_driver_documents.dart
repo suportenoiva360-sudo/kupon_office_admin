@@ -460,16 +460,16 @@ class _DocThumb extends StatelessWidget {
                       fit: BoxFit.cover,
                       loadingBuilder: (context, child, progress) =>
                           progress == null
-                              ? child
-                              : const Center(
-                                  child: SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  ),
+                          ? child
+                          : const Center(
+                              child: SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
                                 ),
+                              ),
+                            ),
                       errorBuilder: (_, _, _) => _thumbFallback(),
                     )
                   : _thumbFallback(),
@@ -558,10 +558,8 @@ Future<void> showDriverDocViewer(BuildContext context, DriverDocFile doc) {
                             fit: BoxFit.contain,
                             loadingBuilder: (context, child, progress) =>
                                 progress == null
-                                    ? child
-                                    : const Center(
-                                        child: KuponLoader(size: 72),
-                                      ),
+                                ? child
+                                : const Center(child: KuponLoader(size: 72)),
                             errorBuilder: (_, _, _) => _viewerError(ctx, doc),
                           ),
                         ),
@@ -831,8 +829,9 @@ class _ApprovalReviewDialogState extends State<_ApprovalReviewDialog> {
                   IconButton(
                     icon: const Icon(Icons.close_rounded),
                     color: AppTheme.onSurfaceVariant,
-                    onPressed:
-                        _saving ? null : () => Navigator.of(context).pop(),
+                    onPressed: _saving
+                        ? null
+                        : () => Navigator.of(context).pop(),
                   ),
                 ],
               ),
@@ -868,10 +867,7 @@ class _ApprovalReviewDialogState extends State<_ApprovalReviewDialog> {
                             Expanded(
                               child: Text(
                                 'Documentos obrigatórios em falta: '
-                                '${[
-                                  if (!_hasBiFront) 'BI Frente',
-                                  if (!_hasBiBack) 'BI Traseiro',
-                                ].join(', ')}. '
+                                '${[if (!_hasBiFront) 'BI Frente', if (!_hasBiBack) 'BI Traseiro'].join(', ')}. '
                                 'A aprovação está bloqueada.',
                                 style: GoogleFonts.spaceGrotesk(
                                   fontSize: 12,

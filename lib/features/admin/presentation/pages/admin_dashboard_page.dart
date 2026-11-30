@@ -469,7 +469,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
               color: AppTheme.primaryContainer,
               backgroundColor: const Color(0xFF131313),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
+                padding: EdgeInsets.all(
+                  MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -519,77 +521,88 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
     final selected = await showModalBottomSheet<Object>(
       context: context,
       backgroundColor: AppTheme.surfaceContainerLow,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      enableDrag: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.calendar_month_rounded,
-                    color: AppTheme.primaryContainer,
-                    size: 18,
+      builder: (ctx) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(ctx).height * 0.72,
+        ),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.calendar_month_rounded,
+                        color: AppTheme.primaryContainer,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        'Selecionar período',
+                        style: GoogleFonts.spaceGrotesk(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFFE5E2E1),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  Text(
-                    'Selecionar período',
+                ),
+                const SizedBox(height: 8),
+                for (final entry in presets.entries)
+                  ListTile(
+                    leading: const Icon(
+                      Icons.calendar_today_rounded,
+                      size: 18,
+                      color: Color(0xFFE2BFB0),
+                    ),
+                    title: Text(
+                      entry.key,
+                      style: GoogleFonts.spaceGrotesk(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFFE5E2E1),
+                      ),
+                    ),
+                    trailing: _periodLabel == entry.key
+                        ? const Icon(
+                            Icons.check_rounded,
+                            color: AppTheme.primaryContainer,
+                          )
+                        : null,
+                    onTap: () => Navigator.pop(ctx, entry.value),
+                  ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.date_range_rounded,
+                    size: 18,
+                    color: Color(0xFFE2BFB0),
+                  ),
+                  title: Text(
+                    'Personalizado...',
                     style: GoogleFonts.spaceGrotesk(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
                       color: const Color(0xFFE5E2E1),
                     ),
                   ),
-                ],
-              ),
+                  onTap: () => Navigator.pop(ctx, 'custom'),
+                ),
+                const SizedBox(height: 8),
+              ],
             ),
-            const SizedBox(height: 8),
-            for (final entry in presets.entries)
-              ListTile(
-                leading: const Icon(
-                  Icons.calendar_today_rounded,
-                  size: 18,
-                  color: Color(0xFFE2BFB0),
-                ),
-                title: Text(
-                  entry.key,
-                  style: GoogleFonts.spaceGrotesk(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFFE5E2E1),
-                  ),
-                ),
-                trailing: _periodLabel == entry.key
-                    ? const Icon(
-                        Icons.check_rounded,
-                        color: AppTheme.primaryContainer,
-                      )
-                    : null,
-                onTap: () => Navigator.pop(ctx, entry.value),
-              ),
-            ListTile(
-              leading: const Icon(
-                Icons.date_range_rounded,
-                size: 18,
-                color: Color(0xFFE2BFB0),
-              ),
-              title: Text(
-                'Personalizado...',
-                style: GoogleFonts.spaceGrotesk(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFFE5E2E1),
-                ),
-              ),
-              onTap: () => Navigator.pop(ctx, 'custom'),
-            ),
-            const SizedBox(height: 8),
-          ],
+          ),
         ),
       ),
     );
@@ -716,11 +729,10 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   }
 
   Widget _buildHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Column(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 760;
+        final title = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
@@ -740,97 +752,113 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
               ),
             ),
           ],
-        ),
-        Row(
+        );
+        return Flex(
+          direction: compact ? Axis.vertical : Axis.horizontal,
+          crossAxisAlignment: compact
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.end,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: _openPeriodPicker,
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1A1A1A),
+            compact
+                ? SizedBox(width: constraints.maxWidth, child: title)
+                : Expanded(child: title),
+            if (compact) const SizedBox(height: 14),
+            Wrap(
+              spacing: 12,
+              runSpacing: 10,
+              children: [
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: _openPeriodPicker,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFF2A2A2A)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.calendar_today_rounded,
-                        size: 14,
-                        color: Color(0xFFE2BFB0),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        _periodLabel,
-                        style: GoogleFonts.spaceGrotesk(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFFE5E2E1),
-                        ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1A1A1A),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFF2A2A2A)),
                       ),
-                      const SizedBox(width: 6),
-                      const Icon(
-                        Icons.expand_more_rounded,
-                        size: 16,
-                        color: Color(0xFFE2BFB0),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.calendar_today_rounded,
+                            size: 14,
+                            color: Color(0xFFE2BFB0),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            _periodLabel,
+                            style: GoogleFonts.spaceGrotesk(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFFE5E2E1),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          const Icon(
+                            Icons.expand_more_rounded,
+                            size: 16,
+                            color: Color(0xFFE2BFB0),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: _openExportDialog,
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.primaryContainer,
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: _openExportDialog,
                     borderRadius: BorderRadius.circular(8),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppTheme.primaryContainer.withValues(alpha: 0.2),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
                       ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.download_rounded,
-                        size: 14,
-                        color: Colors.black,
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(8),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppTheme.primaryContainer.withValues(
+                              alpha: 0.2,
+                            ),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Exportar Relatório',
-                        style: GoogleFonts.spaceGrotesk(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.black,
-                        ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.download_rounded,
+                            size: 14,
+                            color: Colors.black,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Exportar Relatório',
+                            style: GoogleFonts.spaceGrotesk(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.black,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
           ],
-        ),
-      ],
+        );
+      },
     );
   }
 
@@ -1063,15 +1091,22 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
       child: Container(
         width: width,
         height: 340,
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+        padding: EdgeInsets.fromLTRB(
+          MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+          20,
+          MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+          16,
+        ),
         decoration: AppTheme.glassCard.copyWith(
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 12,
+              runSpacing: 8,
               children: [
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1094,7 +1129,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                     ),
                   ],
                 ),
-                Row(
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 6,
                   children: [
                     _chartLegendItem('Receita', const Color(0xFFFF6B00)),
                     const SizedBox(width: 16),

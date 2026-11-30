@@ -111,6 +111,12 @@ class _AdminShellState extends State<AdminShell> {
       selectedIcon: Icons.route_rounded,
       label: 'Viagens e Trajetos',
     ),
+    _NavDestination(
+      branchIndex: 14,
+      icon: Icons.system_update_alt_outlined,
+      selectedIcon: Icons.system_update_alt_rounded,
+      label: 'Versões e Actualizações',
+    ),
   ];
 
   @override
@@ -169,40 +175,97 @@ class _AdminShellState extends State<AdminShell> {
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.light,
       ),
-      child: Scaffold(
-        backgroundColor: const Color(0xFF0A0A0A),
-        body: Row(
-          children: [
-            _buildSidebar(),
-            const VerticalDivider(
-              width: 1,
-              thickness: 1,
-              color: Color(0xFF2A2A2A),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          // Em ecrãs estreitos, o menu passa para uma gaveta para preservar
+          // a largura útil das páginas e evitar overflow horizontal.
+          if (width < 1200) {
+            return Scaffold(
+              backgroundColor: const Color(0xFF0A0A0A),
+              appBar: AppBar(
+                backgroundColor: const Color(0xFF131313),
+                elevation: 0,
+                titleSpacing: 12,
+                title: Row(
+                  children: [
+                    SvgPicture.asset(
+                      'assets/icons/kupon-logo.svg',
+                      width: 32,
+                      height: 32,
+                    ),
+                    const SizedBox(width: 9),
+                    Text(
+                      'KUPON',
+                      style: GoogleFonts.spaceGrotesk(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.primaryContainer,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        'CENTRO DE OPERAÇÕES',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.spaceGrotesk(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFFE2BFB0).withValues(alpha: 0.7),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                actions: [_buildBell(), const SizedBox(width: 4)],
+              ),
+              drawer: Drawer(
+                width: (width * 0.86).clamp(240.0, 340.0),
+                backgroundColor: const Color(0xFF131313),
+                child: SafeArea(child: _buildSidebarContent(showBrand: true)),
+              ),
+              body: _nav,
+            );
+          }
+
+          final sidebarWidth = 260.0;
+          return Scaffold(
+            backgroundColor: const Color(0xFF0A0A0A),
+            body: Row(
+              children: [
+                SizedBox(
+                  width: sidebarWidth,
+                  child: _buildSidebarContent(showBrand: true),
+                ),
+                const VerticalDivider(
+                  width: 1,
+                  thickness: 1,
+                  color: Color(0xFF2A2A2A),
+                ),
+                Expanded(child: _nav),
+              ],
             ),
-            Expanded(child: _nav),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
 
-  Widget _buildSidebar() {
+  Widget _buildSidebarContent({required bool showBrand}) {
     final userProv = context.watch<UserProvider>();
     final adminName = userProv.profile?['name'] ?? 'Admin Profile';
     final adminPhoto = userProv.userPhoto;
 
     return Container(
-      width: 280,
       color: const Color(0xFF131313),
       child: Column(
         children: [
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+          if (showBrand)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 24, 16, 24),
               child: _buildBrand(),
             ),
-          ),
           Expanded(
             child: GridView.builder(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),

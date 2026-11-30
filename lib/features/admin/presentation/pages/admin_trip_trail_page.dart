@@ -117,7 +117,12 @@ class _AdminTripTrailPageState extends State<AdminTripTrailPage> {
               child: _loading
                   ? const Center(child: KuponLoader(size: 64))
                   : SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+                      padding: EdgeInsets.fromLTRB(
+                        MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                        8,
+                        MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                        32,
+                      ),
                       child: LayoutBuilder(
                         builder: (context, constraints) {
                           final wide = constraints.maxWidth >= 900;
@@ -133,7 +138,10 @@ class _AdminTripTrailPageState extends State<AdminTripTrailPage> {
                             children: [
                               Expanded(flex: 2, child: map),
                               const SizedBox(width: 20),
-                              SizedBox(width: 380, child: side),
+                              SizedBox(
+                                width: constraints.maxWidth < 1250 ? 320 : 380,
+                                child: side,
+                              ),
                             ],
                           );
                         },
@@ -148,7 +156,12 @@ class _AdminTripTrailPageState extends State<AdminTripTrailPage> {
 
   Widget _buildHeader() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+      padding: EdgeInsets.fromLTRB(
+        MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+        16,
+        MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+        16,
+      ),
       decoration: const BoxDecoration(
         color: AppTheme.surfaceContainerLow,
         border: Border(

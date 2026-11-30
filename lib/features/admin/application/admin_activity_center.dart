@@ -8,7 +8,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 @immutable
 class AdminActivityItem {
   final String id;
-  final String kind; // 'sos' | 'approval' | 'ticket' | 'user' | 'trip' | 'payment' | 'withdrawal' | 'reply'
+  final String
+  kind; // 'sos' | 'approval' | 'ticket' | 'user' | 'trip' | 'payment' | 'withdrawal' | 'reply'
   final String title;
   final String subtitle;
   final DateTime at;
@@ -40,7 +41,8 @@ class AdminActivityItem {
       kind: 'sos',
       title: 'Sinal SOS — $name',
       subtitle: msg.isEmpty ? 'Emergência ativa' : msg,
-      at: DateTime.tryParse(row['created_at'] as String? ?? '') ??
+      at:
+          DateTime.tryParse(row['created_at'] as String? ?? '') ??
           DateTime.now(),
       route: '/sos',
     );
@@ -53,127 +55,139 @@ class AdminActivityItem {
       kind: 'approval',
       title: 'Novo motorista — ${name ?? 'por aprovar'}',
       subtitle: 'Documentos aguardam aprovação',
-      at: DateTime.tryParse(row['created_at'] as String? ?? '') ??
+      at:
+          DateTime.tryParse(row['created_at'] as String? ?? '') ??
           DateTime.now(),
       route: '/motoristas',
     );
   }
 
   /// Novo utilizador (registo). O payload de realtime traz a linha de users.
-factory AdminActivityItem.fromUser(Map<String, dynamic> row) {
-  final name = row['name'] as String?;
-  final role = row['role'] as String?;
-  final roleLabel = role == 'driver' ? 'Motorista' : role == 'admin' ? 'Admin' : 'Passageiro';
-  return AdminActivityItem(
-    id: 'user:${row['id']}',
-    kind: 'user',
-    title: 'Nova conta — ${name ?? 'Sem nome'}',
-    subtitle: 'Registo de $roleLabel',
-    at: DateTime.tryParse(row['created_at'] as String? ?? '') ??
-        DateTime.now(),
-    route: '/usuarios',
-  );
-}
+  factory AdminActivityItem.fromUser(Map<String, dynamic> row) {
+    final name = row['name'] as String?;
+    final role = row['role'] as String?;
+    final roleLabel = role == 'driver'
+        ? 'Motorista'
+        : role == 'admin'
+        ? 'Admin'
+        : 'Passageiro';
+    return AdminActivityItem(
+      id: 'user:${row['id']}',
+      kind: 'user',
+      title: 'Nova conta — ${name ?? 'Sem nome'}',
+      subtitle: 'Registo de $roleLabel',
+      at:
+          DateTime.tryParse(row['created_at'] as String? ?? '') ??
+          DateTime.now(),
+      route: '/usuarios',
+    );
+  }
 
-/// Nova corrida. O payload de trips traz nomes de pickup/destino.
-factory AdminActivityItem.fromTrip(Map<String, dynamic> row) {
-  final catLabels = {
-    'moto': 'Moto',
-    'car_standard': 'Standard',
-    'car_comfort': 'Comfort',
-    'car_luxury': 'Black',
-  };
-  final catLabel =
-      catLabels[row['category']] ?? '${row['category'] ?? ''}'.replaceAll('_', ' ');
-  final from = (row['pickup_name'] as String?) ?? 'origem';
-  final to = (row['destination_name'] as String?) ?? 'destino';
-  final fare = row['fare'];
-  final fareTxt =
-      (fare == null || '$fare' == 'null') ? '' : ' · Kz $fare';
-  return AdminActivityItem(
-    id: 'trip:${row['id']}',
-    kind: 'trip',
-    title: 'Nova corrida — $catLabel',
-    subtitle: '$from → $to$fareTxt',
-    at: DateTime.tryParse(row['created_at'] as String? ?? '') ??
-        DateTime.now(),
-    route: '/dashboard',
-  );
-}
+  /// Nova corrida. O payload de trips traz nomes de pickup/destino.
+  factory AdminActivityItem.fromTrip(Map<String, dynamic> row) {
+    final catLabels = {
+      'moto': 'Moto',
+      'car_standard': 'Standard',
+      'car_comfort': 'Comfort',
+      'car_luxury': 'Black',
+    };
+    final catLabel =
+        catLabels[row['category']] ??
+        '${row['category'] ?? ''}'.replaceAll('_', ' ');
+    final from = (row['pickup_name'] as String?) ?? 'origem';
+    final to = (row['destination_name'] as String?) ?? 'destino';
+    final fare = row['fare'];
+    final fareTxt = (fare == null || '$fare' == 'null') ? '' : ' · Kz $fare';
+    return AdminActivityItem(
+      id: 'trip:${row['id']}',
+      kind: 'trip',
+      title: 'Nova corrida — $catLabel',
+      subtitle: '$from → $to$fareTxt',
+      at:
+          DateTime.tryParse(row['created_at'] as String? ?? '') ??
+          DateTime.now(),
+      route: '/dashboard',
+    );
+  }
 
-/// Pedido de pagamento na carteira (recarga ou saque de passageiro).
-factory AdminActivityItem.fromPayment(Map<String, dynamic> row) {
-  final direction =
-      row['direction'] == 'recarga' ? 'Pedido de recarga' : 'Pedido de saque';
-  final methodTxt =
-      '${row['method'] ?? ''}'.replaceAll('mobile_money', 'mobile money');
-  return AdminActivityItem(
-    id: 'payment:${row['id']}',
-    kind: 'payment',
-    title: '$direction — Kz ${row['amount'] ?? '?'}',
-    subtitle: 'Método: $methodTxt',
-    at: DateTime.tryParse(row['created_at'] as String? ?? '') ??
-        DateTime.now(),
-    route: '/financeiro',
-  );
-}
+  /// Pedido de pagamento na carteira (recarga ou saque de passageiro).
+  factory AdminActivityItem.fromPayment(Map<String, dynamic> row) {
+    final direction = row['direction'] == 'recarga'
+        ? 'Pedido de recarga'
+        : 'Pedido de saque';
+    final methodTxt = '${row['method'] ?? ''}'.replaceAll(
+      'mobile_money',
+      'mobile money',
+    );
+    return AdminActivityItem(
+      id: 'payment:${row['id']}',
+      kind: 'payment',
+      title: '$direction — Kz ${row['amount'] ?? '?'}',
+      subtitle: 'Método: $methodTxt',
+      at:
+          DateTime.tryParse(row['created_at'] as String? ?? '') ??
+          DateTime.now(),
+      route: '/financeiro',
+    );
+  }
 
-/// Pedido de saque de motorista.
-factory AdminActivityItem.fromWithdrawal(Map<String, dynamic> row) {
-  return AdminActivityItem(
-    id: 'withdrawal:${row['id']}',
-    kind: 'withdrawal',
-    title: 'Saque de motorista — Kz ${row['amount'] ?? '?'}',
-    subtitle:
-        'Método: ${row['method'] ?? ''} · conta ${row['account'] ?? ''}',
-    at: DateTime.tryParse(row['created_at'] as String? ?? '') ??
-        DateTime.now(),
-    route: '/financeiro',
-  );
-}
+  /// Pedido de saque de motorista.
+  factory AdminActivityItem.fromWithdrawal(Map<String, dynamic> row) {
+    return AdminActivityItem(
+      id: 'withdrawal:${row['id']}',
+      kind: 'withdrawal',
+      title: 'Saque de motorista — Kz ${row['amount'] ?? '?'}',
+      subtitle:
+          'Método: ${row['method'] ?? ''} · conta ${row['account'] ?? ''}',
+      at:
+          DateTime.tryParse(row['created_at'] as String? ?? '') ??
+          DateTime.now(),
+      route: '/financeiro',
+    );
+  }
 
-/// Nova resposta de utilizador num ticket de suporte.
-factory AdminActivityItem.fromReply(Map<String, dynamic> row) {
-  String msg = (row['message'] as String? ?? '').trim();
-  if (msg.length > 60) msg = '${msg.substring(0, 57)}...';
-  msg = msg.replaceAll('\n', ' ');
-  return AdminActivityItem(
-    id: 'reply:${row['id']}',
-    kind: 'reply',
-    title: 'Nova mensagem de suporte',
-    subtitle: msg.isEmpty ? 'Ticket aberto tem resposta' : msg,
-    at: DateTime.tryParse(row['created_at'] as String? ?? '') ??
-        DateTime.now(),
-    route: '/suporte',
-    metadata: '${row['ticket_id'] ?? ''}'.isEmpty
-        ? null
-        : '${row['ticket_id']}',
-  );
-}
+  /// Nova resposta de utilizador num ticket de suporte.
+  factory AdminActivityItem.fromReply(Map<String, dynamic> row) {
+    String msg = (row['message'] as String? ?? '').trim();
+    if (msg.length > 60) msg = '${msg.substring(0, 57)}...';
+    msg = msg.replaceAll('\n', ' ');
+    return AdminActivityItem(
+      id: 'reply:${row['id']}',
+      kind: 'reply',
+      title: 'Nova mensagem de suporte',
+      subtitle: msg.isEmpty ? 'Ticket aberto tem resposta' : msg,
+      at:
+          DateTime.tryParse(row['created_at'] as String? ?? '') ??
+          DateTime.now(),
+      route: '/suporte',
+      metadata: '${row['ticket_id'] ?? ''}'.isEmpty
+          ? null
+          : '${row['ticket_id']}',
+    );
+  }
 
-/// Versão com título/subtítulo substituídos (enriquecimento de nome).
-AdminActivityItem withText({
-  String? title,
-  String? subtitle,
-}) {
-  return AdminActivityItem(
-    id: id,
-    kind: kind,
-    title: title ?? this.title,
-    subtitle: subtitle ?? this.subtitle,
-    at: at,
-    route: route,
-    metadata: metadata,
-  );
-}
+  /// Versão com título/subtítulo substituídos (enriquecimento de nome).
+  AdminActivityItem withText({String? title, String? subtitle}) {
+    return AdminActivityItem(
+      id: id,
+      kind: kind,
+      title: title ?? this.title,
+      subtitle: subtitle ?? this.subtitle,
+      at: at,
+      route: route,
+      metadata: metadata,
+    );
+  }
 
-factory AdminActivityItem.fromTicket(Map<String, dynamic> row) {    final name = ((row['users'] as Map?) ?? const {})['name'] as String?;
+  factory AdminActivityItem.fromTicket(Map<String, dynamic> row) {
+    final name = ((row['users'] as Map?) ?? const {})['name'] as String?;
     return AdminActivityItem(
       id: 'ticket:${row['id']}',
       kind: 'ticket',
       title: 'Ticket de suporte aberto',
       subtitle: name ?? 'Utilizador',
-      at: DateTime.tryParse(row['created_at'] as String? ?? '') ??
+      at:
+          DateTime.tryParse(row['created_at'] as String? ?? '') ??
           DateTime.now(),
       route: '/suporte',
     );
@@ -188,7 +202,8 @@ factory AdminActivityItem.fromTicket(Map<String, dynamic> row) {    final name =
       kind: 'reward',
       title: 'Recompensa de convite pendente',
       subtitle: '$name · $amount Kz',
-      at: DateTime.tryParse(row['created_at'] as String? ?? '') ??
+      at:
+          DateTime.tryParse(row['created_at'] as String? ?? '') ??
           DateTime.now(),
       route: '/recompensas',
     );
@@ -287,10 +302,9 @@ class AdminActivityCenter extends ChangeNotifier {
       : _items.where((e) => groupOf(e.kind) == _filter).toList();
 
   bool hasSeenIn(String group) => _items.any(
-        (e) =>
-            (group == 'all' || groupOf(e.kind) == group) &&
-            _seenIds.contains(e.id),
-      );
+    (e) =>
+        (group == 'all' || groupOf(e.kind) == group) && _seenIds.contains(e.id),
+  );
 
   /// Remove da lista os itens do grupo [group] que o admin já viu
   /// ("limpar lidas" — os não vistos continuam).
@@ -361,8 +375,7 @@ class AdminActivityCenter extends ChangeNotifier {
       }
 
       // Recargas/saques ainda pendentes
-      final pays =
-          cands.where((e) => e.kind == 'payment').map(uuidOf).toList();
+      final pays = cands.where((e) => e.kind == 'payment').map(uuidOf).toList();
       if (pays.isNotEmpty) {
         final rows = await _client
             .from('payment_requests')
@@ -375,8 +388,10 @@ class AdminActivityCenter extends ChangeNotifier {
         }
       }
 
-      final wds =
-          cands.where((e) => e.kind == 'withdrawal').map(uuidOf).toList();
+      final wds = cands
+          .where((e) => e.kind == 'withdrawal')
+          .map(uuidOf)
+          .toList();
       if (wds.isNotEmpty) {
         final rows = await _client
             .from('withdrawals')
@@ -583,8 +598,10 @@ class AdminActivityCenter extends ChangeNotifier {
             event: PostgresChangeEvent.insert,
             schema: 'public',
             table: 'users',
-            callback: (payload) =>
-                _offer(AdminActivityItem.fromUser(payload.newRecord), live: true),
+            callback: (payload) => _offer(
+              AdminActivityItem.fromUser(payload.newRecord),
+              live: true,
+            ),
           )
           .subscribe(),
     );
@@ -595,8 +612,10 @@ class AdminActivityCenter extends ChangeNotifier {
             event: PostgresChangeEvent.insert,
             schema: 'public',
             table: 'trips',
-            callback: (payload) =>
-                _offer(AdminActivityItem.fromTrip(payload.newRecord), live: true),
+            callback: (payload) => _offer(
+              AdminActivityItem.fromTrip(payload.newRecord),
+              live: true,
+            ),
           )
           .subscribe(),
     );
@@ -610,8 +629,10 @@ class AdminActivityCenter extends ChangeNotifier {
             callback: (payload) {
               final item = AdminActivityItem.fromPayment(payload.newRecord);
               _offer(item, live: true);
-              _enrichUserName('payment:${payload.newRecord['id']}',
-                  '${payload.newRecord['user_id'] ?? ''}');
+              _enrichUserName(
+                'payment:${payload.newRecord['id']}',
+                '${payload.newRecord['user_id'] ?? ''}',
+              );
             },
           )
           .subscribe(),
@@ -624,11 +645,12 @@ class AdminActivityCenter extends ChangeNotifier {
             schema: 'public',
             table: 'withdrawals',
             callback: (payload) {
-              final item =
-                  AdminActivityItem.fromWithdrawal(payload.newRecord);
+              final item = AdminActivityItem.fromWithdrawal(payload.newRecord);
               _offer(item, live: true);
-              _enrichDriverName('withdrawal:${payload.newRecord['id']}',
-                  '${payload.newRecord['driver_id'] ?? ''}');
+              _enrichDriverName(
+                'withdrawal:${payload.newRecord['id']}',
+                '${payload.newRecord['driver_id'] ?? ''}',
+              );
             },
           )
           .subscribe(),
@@ -640,8 +662,10 @@ class AdminActivityCenter extends ChangeNotifier {
             event: PostgresChangeEvent.insert,
             schema: 'public',
             table: 'support_replies',
-            callback: (payload) =>
-                _offer(AdminActivityItem.fromReply(payload.newRecord), live: true),
+            callback: (payload) => _offer(
+              AdminActivityItem.fromReply(payload.newRecord),
+              live: true,
+            ),
           )
           .subscribe(),
     );
@@ -653,8 +677,10 @@ class AdminActivityCenter extends ChangeNotifier {
             event: PostgresChangeEvent.insert,
             schema: 'public',
             table: 'referral_rewards',
-            callback: (payload) =>
-                _offer(AdminActivityItem.fromReward(payload.newRecord), live: true),
+            callback: (payload) => _offer(
+              AdminActivityItem.fromReward(payload.newRecord),
+              live: true,
+            ),
           )
           .subscribe(),
     );
@@ -663,8 +689,7 @@ class AdminActivityCenter extends ChangeNotifier {
   /// Backlog: contas registadas nas últimas 24 h (feed abre com contexto).
   Future<void> _loadUsers(List<String> failed) async {
     try {
-      final since =
-          DateTime.now().toUtc().subtract(const Duration(hours: 24));
+      final since = DateTime.now().toUtc().subtract(const Duration(hours: 24));
       final rows = await _client
           .from('users')
           .select('id,name,role,created_at')
@@ -685,8 +710,10 @@ class AdminActivityCenter extends ChangeNotifier {
       final since = DateTime.now().toUtc().subtract(const Duration(hours: 24));
       final rows = await _client
           .from('trips')
-          .select('id,category,pickup_name,destination_name,fare,created_at'
-              ',status')
+          .select(
+            'id,category,pickup_name,destination_name,fare,created_at'
+            ',status',
+          )
           .gte('created_at', since.toIso8601String())
           .order('created_at', ascending: false)
           .limit(20);
@@ -708,8 +735,9 @@ class AdminActivityCenter extends ChangeNotifier {
           .order('created_at', ascending: false)
           .limit(20);
       for (final row in rows) {
-        final item =
-            AdminActivityItem.fromPayment(Map<String, dynamic>.from(row));
+        final item = AdminActivityItem.fromPayment(
+          Map<String, dynamic>.from(row),
+        );
         _add(item);
       }
     } catch (_) {
@@ -737,8 +765,7 @@ class AdminActivityCenter extends ChangeNotifier {
   /// Backlog: respostas de suporte da última hora.
   Future<void> _loadReplies(List<String> failed) async {
     try {
-      final since =
-          DateTime.now().toUtc().subtract(const Duration(hours: 1));
+      final since = DateTime.now().toUtc().subtract(const Duration(hours: 1));
       final rows = await _client
           .from('support_replies')
           .select('id,ticket_id,sender_id,message,created_at')
@@ -798,7 +825,8 @@ class AdminActivityCenter extends ChangeNotifier {
     } catch (_) {}
   }
 
-  void _onSosChange(PostgresChangePayload payload) {    final row = payload.newRecord;
+  void _onSosChange(PostgresChangePayload payload) {
+    final row = payload.newRecord;
     final id = 'sos:${row['id']}';
     if (payload.eventType == PostgresChangeEvent.delete ||
         row['status'] != 'active') {
@@ -814,12 +842,9 @@ class AdminActivityCenter extends ChangeNotifier {
     // registos da conta admin (admins só são admins).
     final userId = row['user_id']?.toString() ?? '';
     if (userId.isNotEmpty) {
-      _client
-          .from('users')
-          .select('role')
-          .eq('id', userId)
-          .maybeSingle()
-          .then((u) {
+      _client.from('users').select('role').eq('id', userId).maybeSingle().then((
+        u,
+      ) {
         if (u?['role'] == 'admin') {
           _remove('driver:${row['id']}');
         }

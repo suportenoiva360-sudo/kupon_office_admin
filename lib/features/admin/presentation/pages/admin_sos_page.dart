@@ -106,7 +106,12 @@ class _AdminSosPageState extends State<AdminSosPage> {
             slivers: [
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+                  padding: EdgeInsets.fromLTRB(
+                    MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                    20,
+                    MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                    16,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -125,7 +130,12 @@ class _AdminSosPageState extends State<AdminSosPage> {
                 SliverFillRemaining(hasScrollBody: false, child: _emptyState())
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
+                  padding: EdgeInsets.fromLTRB(
+                    MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                    8,
+                    MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                    40,
+                  ),
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (_, i) => Padding(
@@ -383,13 +393,17 @@ class _AdminSosPageState extends State<AdminSosPage> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  title,
-                  style: GoogleFonts.spaceGrotesk(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFFE2BFB0).withValues(alpha: 0.65),
-                    letterSpacing: 0.6,
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.spaceGrotesk(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFFE2BFB0).withValues(alpha: 0.65),
+                      letterSpacing: 0.6,
+                    ),
                   ),
                 ),
                 Container(

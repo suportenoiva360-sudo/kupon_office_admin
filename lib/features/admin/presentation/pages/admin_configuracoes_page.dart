@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kupon_office_admin/app/theme/app_theme.dart';
 import 'package:kupon_office_admin/core/widgets/kupon_loader.dart';
+import 'package:kupon_office_admin/core/utils/peak_multiplier_parser.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kupon_office_admin/core/widgets/app_snackbar.dart';
 
@@ -383,6 +384,43 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
       }
       return;
     }
+    // Valida todas as janelas antes de escrever qualquer configuração.
+    // Aceita vírgula ou ponto decimal (ex.: 1,5 ou 1.5), sem fallback silencioso.
+    final windowUpdates = <String, Map<String, dynamic>>{};
+    for (var i = 0; i < _windowFields.length; i += 5) {
+      final id = _windowFields[i + 4].text.trim();
+      if (id.isEmpty) continue;
+      final name = _windowFields[i].text.trim();
+      final startHour = int.tryParse(_windowFields[i + 1].text.trim());
+      final endHour = int.tryParse(_windowFields[i + 2].text.trim());
+      final multiplier = parsePeakMultiplier(_windowFields[i + 3].text);
+      if (name.isEmpty ||
+          startHour == null ||
+          startHour < 0 ||
+          startHour > 23 ||
+          endHour == null ||
+          endHour < 0 ||
+          endHour > 23 ||
+          multiplier == null ||
+          !multiplier.isFinite ||
+          multiplier < 1.0) {
+        showAdminSnackBar(
+          context,
+          message:
+              'Janela de tarifa inválida. Verifique o nome, horas entre 0 e 23 '
+              'e multiplicador numérico igual ou superior a 1,0.',
+          type: AdminSnackType.error,
+        );
+        return;
+      }
+      windowUpdates[id] = {
+        'name': name,
+        'start_hour': startHour,
+        'end_hour': endHour,
+        'multiplier': multiplier,
+      };
+    }
+
     setState(() => _saving = true);
     try {
       // PATCH sem linhas devolve "sucesso" — se o RLS bloquear a escrita o
@@ -592,22 +630,14 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
         );
       }
 
-      for (var i = 0; i < _windowFields.length; i += 5) {
-        final id = _windowFields[i + 4].text.trim();
-        if (id.isEmpty) continue;
+      for (final entry in windowUpdates.entries) {
         final rows = await _db
             .from('peak_windows')
-            .update({
-              'name': _windowFields[i].text.trim(),
-              'start_hour': _intOf(_windowFields[i + 1]),
-              'end_hour': _intOf(_windowFields[i + 2]),
-              'multiplier':
-                  double.tryParse(_windowFields[i + 3].text.trim()) ?? 1.0,
-            })
-            .eq('id', id)
+            .update(entry.value)
+            .eq('id', entry.key)
             .select();
         if ((rows as List).isEmpty) {
-          failure.add('janela "${_windowFields[i].text.trim()}" (0 linhas)');
+          failure.add('janela "${entry.value['name']}" (0 linhas)');
         }
       }
 
@@ -720,7 +750,12 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
                 backgroundColor: AppTheme.surfaceContainerLow,
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 40),
+                  padding: EdgeInsets.fromLTRB(
+                    MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                    20,
+                    MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                    40,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

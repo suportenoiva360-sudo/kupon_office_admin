@@ -155,7 +155,12 @@ class _AdminSuportePageState extends State<AdminSuportePage>
           headerSliverBuilder: (context, _) => [
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
+                padding: EdgeInsets.fromLTRB(
+                  MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                  20,
+                  MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                  12,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -174,7 +179,11 @@ class _AdminSuportePageState extends State<AdminSuportePage>
               delegate: _SliverTabBarDelegate(
                 TabBar(
                   controller: _tabCtrl,
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: MediaQuery.sizeOf(context).width < 600
+                        ? 16
+                        : 24,
+                  ),
                   indicatorColor: AppTheme.primaryContainer,
                   indicatorWeight: 3,
                   indicatorSize: TabBarIndicatorSize.label,
@@ -470,13 +479,17 @@ class _AdminSuportePageState extends State<AdminSuportePage>
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  title,
-                  style: GoogleFonts.spaceGrotesk(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFFE2BFB0).withValues(alpha: 0.65),
-                    letterSpacing: 0.6,
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.spaceGrotesk(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFFE2BFB0).withValues(alpha: 0.65),
+                      letterSpacing: 0.6,
+                    ),
                   ),
                 ),
                 Container(
@@ -616,7 +629,12 @@ class _AdminSuportePageState extends State<AdminSuportePage>
       color: AppTheme.primaryContainer,
       backgroundColor: AppTheme.surfaceContainerLow,
       child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+        padding: EdgeInsets.fromLTRB(
+          MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+          16,
+          MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+          32,
+        ),
         itemCount: items.length,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (_, i) => _buildTicketTile(items[i]),
@@ -925,7 +943,9 @@ class _AdminSuportePageState extends State<AdminSuportePage>
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: EdgeInsets.all(
+                MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

@@ -70,7 +70,9 @@ class UserProvider extends ChangeNotifier {
           .where((t) => t['status'] == 'completed')
           .toList();
       final provincesList = results[4] as List<Map<String, dynamic>>;
-      _provinces = {for (final p in provincesList) p['id'] as String: p['name'] as String};
+      _provinces = {
+        for (final p in provincesList) p['id'] as String: p['name'] as String,
+      };
     } catch (e) {
       debugPrint('Erro ao carregar dados do usuário: $e');
     } finally {

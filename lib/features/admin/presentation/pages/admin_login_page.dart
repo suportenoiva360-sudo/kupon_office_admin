@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kupon_office_admin/app/theme/app_theme.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AdminLoginPage extends StatefulWidget {
   const AdminLoginPage({super.key});
@@ -19,6 +20,35 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
   bool _loading = false;
   bool _rememberMe = false;
   String? _error;
+  static const _trustUntilKey = 'admin_trusted_device_until';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTrustPreference();
+  }
+
+  Future<void> _loadTrustPreference() async {
+    final prefs = await SharedPreferences.getInstance();
+    final trustedUntil = prefs.getInt(_trustUntilKey);
+    final trusted =
+        trustedUntil != null &&
+        trustedUntil > DateTime.now().millisecondsSinceEpoch;
+    if (trustedUntil != null && !trusted) {
+      await prefs.remove(_trustUntilKey);
+    }
+    if (mounted) setState(() => _rememberMe = trusted);
+  }
+
+  Future<void> _saveTrustPreference() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (_rememberMe) {
+      final expiry = DateTime.now().add(const Duration(days: 30));
+      await prefs.setInt(_trustUntilKey, expiry.millisecondsSinceEpoch);
+    } else {
+      await prefs.remove(_trustUntilKey);
+    }
+  }
 
   Future<void> _login() async {
     setState(() {
@@ -44,6 +74,8 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
         await Supabase.instance.client.auth.signOut();
         throw Exception('Acesso restrito a administradores');
       }
+
+      await _saveTrustPreference();
 
       if (mounted) {
         context.go('/dashboard');

@@ -95,7 +95,9 @@ class _AdminTripsPageState extends State<AdminTripsPage> {
       body: _loading
           ? const Center(child: KuponLoader())
           : SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: EdgeInsets.all(
+                MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

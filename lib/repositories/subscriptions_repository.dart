@@ -44,14 +44,18 @@ class SubscriptionsRepository {
     final startDate = DateTime.now();
     final endDate = DateTime.now().add(const Duration(days: 30));
 
-    final subscription = await _client.from('subscriptions').insert({
-      'user_id': userId,
-      'plan_id': planId,
-      'status': 'active',
-      'start_date': startDate.toIso8601String(),
-      'end_date': endDate.toIso8601String(),
-      'payment_method': paymentMethod,
-    }).select().single();
+    final subscription = await _client
+        .from('subscriptions')
+        .insert({
+          'user_id': userId,
+          'plan_id': planId,
+          'status': 'active',
+          'start_date': startDate.toIso8601String(),
+          'end_date': endDate.toIso8601String(),
+          'payment_method': paymentMethod,
+        })
+        .select()
+        .single();
 
     debugPrint('Subscription criada: ${subscription['id']}');
 
@@ -60,12 +64,15 @@ class SubscriptionsRepository {
     debugPrint('Adicionando $creditsAmount créditos');
 
     try {
-      await _client.rpc('add_credits', params: {
-        'p_user_id': userId,
-        'p_amount': creditsAmount,
-        'p_description': 'Assinatura ${plans['name']}',
-        'p_type': 'subscription',
-      });
+      await _client.rpc(
+        'add_credits',
+        params: {
+          'p_user_id': userId,
+          'p_amount': creditsAmount,
+          'p_description': 'Assinatura ${plans['name']}',
+          'p_type': 'subscription',
+        },
+      );
       debugPrint('add_credits OK');
     } catch (e) {
       debugPrint('ERRO add_credits via RPC: $e');
@@ -81,11 +88,13 @@ class SubscriptionsRepository {
         if (existing != null) {
           await _client
               .from('credits')
-              .update({'balance': newBalance}).eq('user_id', userId);
+              .update({'balance': newBalance})
+              .eq('user_id', userId);
         } else {
-          await _client
-              .from('credits')
-              .insert({'user_id': userId, 'balance': newBalance});
+          await _client.from('credits').insert({
+            'user_id': userId,
+            'balance': newBalance,
+          });
         }
         await _client.from('credit_transactions').insert({
           'user_id': userId,

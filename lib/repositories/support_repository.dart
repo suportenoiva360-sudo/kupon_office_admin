@@ -10,13 +10,17 @@ class SupportRepository {
     required String description,
     String? tripId,
   }) async {
-    final result = await _client.from('support_tickets').insert({
-      'user_id': userId,
-      'category': category,
-      'subject': subject,
-      'description': description,
-      'trip_id': ?tripId,
-    }).select('id').single();
+    final result = await _client
+        .from('support_tickets')
+        .insert({
+          'user_id': userId,
+          'category': category,
+          'subject': subject,
+          'description': description,
+          'trip_id': ?tripId,
+        })
+        .select('id')
+        .single();
     return result['id'] as String;
   }
 

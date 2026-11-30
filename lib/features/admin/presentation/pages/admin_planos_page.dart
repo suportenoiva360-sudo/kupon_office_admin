@@ -97,7 +97,12 @@ class _AdminPlanosPageState extends State<AdminPlanosPage> {
             slivers: [
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+                  padding: EdgeInsets.fromLTRB(
+                    MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                    20,
+                    MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                    16,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -116,7 +121,12 @@ class _AdminPlanosPageState extends State<AdminPlanosPage> {
                 SliverFillRemaining(hasScrollBody: false, child: _emptyState())
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
+                  padding: EdgeInsets.fromLTRB(
+                    MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                    8,
+                    MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                    40,
+                  ),
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (_, i) => Padding(
@@ -177,13 +187,17 @@ class _AdminPlanosPageState extends State<AdminPlanosPage> {
             children: [
               Row(
                 children: [
-                  Text(
-                    'Planos de Assinatura',
-                    style: GoogleFonts.spaceGrotesk(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFFE5E2E1),
-                      letterSpacing: -0.5,
+                  Flexible(
+                    child: Text(
+                      'Planos de Assinatura',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.spaceGrotesk(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFFE5E2E1),
+                        letterSpacing: -0.5,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -1030,7 +1044,10 @@ class _AdminPlanosPageState extends State<AdminPlanosPage> {
     showModalBottomSheet(
       context: ctx,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: AppTheme.surfaceContainerLow,
+      showDragHandle: true,
+      enableDrag: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -1169,26 +1186,19 @@ class _PlanFormSheetState extends State<_PlanFormSheet> {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(
-        left: 24,
-        right: 24,
-        top: 20,
-        bottom: MediaQuery.viewInsetsOf(context).bottom + 24,
+        left: MediaQuery.sizeOf(context).width < 380 ? 16 : 24,
+        right: MediaQuery.sizeOf(context).width < 380 ? 16 : 24,
+        top: 12,
+        bottom:
+            MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom +
+            16,
       ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppTheme.outlineVariant.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
             const SizedBox(height: 18),
             Text(
               widget.plan == null ? 'Novo Plano de Assinatura' : 'Editar Plano',

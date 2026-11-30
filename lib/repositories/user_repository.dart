@@ -12,7 +12,10 @@ class UserRepository {
     return result;
   }
 
-  Future<Map<String, dynamic>> updateProfile(String userId, Map<String, dynamic> data) async {
+  Future<Map<String, dynamic>> updateProfile(
+    String userId,
+    Map<String, dynamic> data,
+  ) async {
     return await _client
         .from('users')
         .update(data)
@@ -33,7 +36,9 @@ class UserRepository {
   Future<List<Map<String, dynamic>>> getTrips(String userId) async {
     return await _client
         .from('trips')
-        .select('*, driver:drivers!trips_driver_id_fkey(user:users(photo_url, name))')
+        .select(
+          '*, driver:drivers!trips_driver_id_fkey(user:users(photo_url, name))',
+        )
         .eq('passenger_id', userId)
         .order('created_at', ascending: false);
   }
@@ -75,7 +80,9 @@ class UserRepository {
     }
   }
 
-  Future<List<Map<String, dynamic>>> getRecentTransferContacts(String userId) async {
+  Future<List<Map<String, dynamic>>> getRecentTransferContacts(
+    String userId,
+  ) async {
     final sent = await _client
         .from('credit_transactions')
         .select('note')

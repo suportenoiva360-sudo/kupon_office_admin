@@ -31,11 +31,7 @@ class AdminSystemNotifications {
 
   /// Mostra uma notificação nativa. `tag` agrupa duplicados (eventos com o
   /// mesmo id substituem notificações antigas em vez de acumular).
-  static void show({
-    required String title,
-    required String body,
-    String? tag,
-  }) {
+  static void show({required String title, required String body, String? tag}) {
     if (!isSupported || html.Notification.permission != 'granted') return;
     try {
       html.Notification(

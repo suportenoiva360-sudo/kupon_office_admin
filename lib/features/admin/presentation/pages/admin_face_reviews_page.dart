@@ -104,8 +104,9 @@ class _AdminFaceReviewsPageState extends State<AdminFaceReviewsPage> {
             final map = Map<String, dynamic>.from(d);
             final payload = map['diagnostics'];
             if (payload is Map) {
-              diagById[map['check_id'] as String] =
-                  Map<String, dynamic>.from(payload);
+              diagById[map['check_id'] as String] = Map<String, dynamic>.from(
+                payload,
+              );
             }
           }
         } catch (_) {
@@ -363,8 +364,10 @@ class _AdminFaceReviewsPageState extends State<AdminFaceReviewsPage> {
                     ),
                     const SizedBox(width: 8),
                     TextButton.icon(
-                      onPressed: () =>
-                          launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+                      onPressed: () => launchUrl(
+                        Uri.parse(url),
+                        mode: LaunchMode.externalApplication,
+                      ),
                       icon: const Icon(Icons.open_in_new_rounded, size: 16),
                       label: const Text('Abrir'),
                     ),
@@ -455,17 +458,16 @@ class _AdminFaceReviewsPageState extends State<AdminFaceReviewsPage> {
         color: AppTheme.primaryContainer,
         child: ListView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(
+            MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+          ),
           itemCount: header.length + tail + (showMore ? 1 : 0),
           itemBuilder: (context, index) {
             if (index < header.length) return header[index];
             final i = index - header.length;
             if (rows.isEmpty) {
               return Column(
-                children: [
-                  _buildEmpty(emptyText),
-                  const SizedBox(height: 32),
-                ],
+                children: [_buildEmpty(emptyText), const SizedBox(height: 32)],
               );
             }
             if (i < rows.length) return _buildCard(rows[i]);
@@ -622,43 +624,54 @@ class _AdminFaceReviewsPageState extends State<AdminFaceReviewsPage> {
       );
     }
 
-    return Row(
-      children: [
-        Expanded(
-          child: kpi(
-            'Pendentes',
-            _count((r) => r['status'] == 'pending').toString(),
-            const Color(0xFFFFB74D),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: kpi(
-            'Degradadas por rever',
-            _count(
-              (r) =>
-                  r['liveness_mode'] == 'degraded' && r['status'] == 'pending',
-            ).toString(),
-            const Color(0xFF6EA8FE),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: kpi(
-            'Aprovadas',
-            _count((r) => r['status'] == 'approved').toString(),
-            const Color(0xFF4CAF88),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: kpi(
-            'Rejeitadas',
-            _count((r) => r['status'] == 'rejected').toString(),
-            const Color(0xFFCF6679),
-          ),
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cardWidth = constraints.maxWidth < 560
+            ? constraints.maxWidth
+            : (constraints.maxWidth - 30) / 4;
+        return Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            SizedBox(
+              width: cardWidth,
+              child: kpi(
+                'Pendentes',
+                _count((r) => r['status'] == 'pending').toString(),
+                const Color(0xFFFFB74D),
+              ),
+            ),
+            SizedBox(
+              width: cardWidth,
+              child: kpi(
+                'Degradadas por rever',
+                _count(
+                  (r) =>
+                      r['liveness_mode'] == 'degraded' &&
+                      r['status'] == 'pending',
+                ).toString(),
+                const Color(0xFF6EA8FE),
+              ),
+            ),
+            SizedBox(
+              width: cardWidth,
+              child: kpi(
+                'Aprovadas',
+                _count((r) => r['status'] == 'approved').toString(),
+                const Color(0xFF4CAF88),
+              ),
+            ),
+            SizedBox(
+              width: cardWidth,
+              child: kpi(
+                'Rejeitadas',
+                _count((r) => r['status'] == 'rejected').toString(),
+                const Color(0xFFCF6679),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -740,10 +753,7 @@ class _AdminFaceReviewsPageState extends State<AdminFaceReviewsPage> {
                         _chip(statusLabel, statusColor),
                         if (degraded) ...[
                           const SizedBox(width: 6),
-                          _chip(
-                            'Liveness degradado',
-                            const Color(0xFF6EA8FE),
-                          ),
+                          _chip('Liveness degradado', const Color(0xFF6EA8FE)),
                         ],
                       ],
                     ),
@@ -819,7 +829,10 @@ class _AdminFaceReviewsPageState extends State<AdminFaceReviewsPage> {
               else ...[
                 TextButton.icon(
                   onPressed: () => _review(row, 'approved'),
-                  icon: const Icon(Icons.check_circle_outline_rounded, size: 16),
+                  icon: const Icon(
+                    Icons.check_circle_outline_rounded,
+                    size: 16,
+                  ),
                   label: const Text('Aprovar'),
                   style: TextButton.styleFrom(
                     foregroundColor: const Color(0xFF4CAF88),
@@ -899,7 +912,9 @@ class _AdminFaceReviewsPageState extends State<AdminFaceReviewsPage> {
     // Nenhum rosto em nenhum frame é o sintoma mais grave: ou o formato da
     // câmara está errado, ou o ML Kit não está a ver a imagem.
     final onlyNoFace = oneFace == 0 && frames > 0;
-    final accent = onlyNoFace ? const Color(0xFFCF6679) : const Color(0xFF4CAF88);
+    final accent = onlyNoFace
+        ? const Color(0xFFCF6679)
+        : const Color(0xFF4CAF88);
 
     final items = <String>[
       'frames $frames',
@@ -1083,7 +1098,7 @@ class _AdminFaceReviewsPageState extends State<AdminFaceReviewsPage> {
   Widget _buildEmpty(String text) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? 16 : 24),
       decoration: BoxDecoration(
         color: AppTheme.surfaceContainer,
         borderRadius: BorderRadius.circular(14),

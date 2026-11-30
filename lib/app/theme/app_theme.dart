@@ -61,26 +61,26 @@ class AppTheme {
 
   // ── Decoration Helpers ────────────────────────────────────────────────────
   static BoxDecoration get glassCard => BoxDecoration(
-        color: const Color(0xFF1A1A1A).withValues(alpha: 0.8),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _surfaceContainerHigh.withValues(alpha: 0.5)),
-      );
+    color: const Color(0xFF1A1A1A).withValues(alpha: 0.8),
+    borderRadius: BorderRadius.circular(12),
+    border: Border.all(color: _surfaceContainerHigh.withValues(alpha: 0.5)),
+  );
 
   static BoxDecoration get glassCardHover => glassCard.copyWith(
-        border: Border.all(color: _primaryContainer.withValues(alpha: 0.3)),
-      );
+    border: Border.all(color: _primaryContainer.withValues(alpha: 0.3)),
+  );
 
   static BoxDecoration get primaryGlowDecoration => BoxDecoration(
-        gradient: primaryGlowGradient,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: _primaryContainer.withValues(alpha: 0.3),
-            blurRadius: 20,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      );
+    gradient: primaryGlowGradient,
+    borderRadius: BorderRadius.circular(12),
+    boxShadow: [
+      BoxShadow(
+        color: _primaryContainer.withValues(alpha: 0.3),
+        blurRadius: 20,
+        offset: const Offset(0, 4),
+      ),
+    ],
+  );
 
   // ── Theme ─────────────────────────────────────────────────────────────────
   static ThemeData get darkTheme {
@@ -289,9 +289,7 @@ class AppTheme {
           elevation: 0,
           shadowColor: Colors.transparent,
           minimumSize: const Size(double.infinity, 52),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           textStyle: GoogleFonts.spaceGrotesk(
             fontSize: 15,
             fontWeight: FontWeight.w600,
@@ -306,9 +304,7 @@ class AppTheme {
           backgroundColor: _primaryContainer,
           foregroundColor: Colors.black,
           minimumSize: const Size(double.infinity, 52),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           textStyle: GoogleFonts.spaceGrotesk(
             fontSize: 15,
             fontWeight: FontWeight.w600,
@@ -322,9 +318,7 @@ class AppTheme {
           foregroundColor: _onSurfaceVariant,
           side: const BorderSide(color: _outlineVariant, width: 1),
           minimumSize: const Size(0, 48),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           textStyle: GoogleFonts.spaceGrotesk(
             fontSize: 14,
             fontWeight: FontWeight.w600,
@@ -464,9 +458,7 @@ class AppTheme {
       // ── Dialog ─────────────────────────────────────────────────────────
       dialogTheme: DialogThemeData(
         backgroundColor: _surfaceContainerLow,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         titleTextStyle: GoogleFonts.spaceGrotesk(
           fontSize: 16,
           fontWeight: FontWeight.w700,
@@ -486,9 +478,7 @@ class AppTheme {
           color: _onSurface,
         ),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     );
   }

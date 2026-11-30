@@ -93,7 +93,12 @@ class _AdminPromocoesPageState extends State<AdminPromocoesPage> {
             slivers: [
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+                  padding: EdgeInsets.fromLTRB(
+                    MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                    20,
+                    MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                    16,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -112,7 +117,12 @@ class _AdminPromocoesPageState extends State<AdminPromocoesPage> {
                 SliverFillRemaining(hasScrollBody: false, child: _emptyState())
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
+                  padding: EdgeInsets.fromLTRB(
+                    MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                    8,
+                    MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                    40,
+                  ),
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (_, i) => Padding(
@@ -1177,7 +1187,12 @@ class _PromoFormDialogState extends State<_PromoFormDialog> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 12, 0),
+            padding: EdgeInsets.fromLTRB(
+              MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+              20,
+              12,
+              0,
+            ),
             child: Row(
               children: [
                 const Icon(
@@ -1212,7 +1227,12 @@ class _PromoFormDialogState extends State<_PromoFormDialog> {
           ),
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
+              padding: EdgeInsets.fromLTRB(
+                MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                12,
+                MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                8,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1668,7 +1688,12 @@ class _PromoFormDialogState extends State<_PromoFormDialog> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+            padding: EdgeInsets.fromLTRB(
+              MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+              8,
+              MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+              20,
+            ),
             child: Row(
               children: [
                 Expanded(

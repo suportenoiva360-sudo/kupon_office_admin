@@ -68,15 +68,20 @@ class PromotionsRepository {
     };
   }
 
-  Future<void> recordUse(String promotionId, String userId, String? tripId) async {
+  Future<void> recordUse(
+    String promotionId,
+    String userId,
+    String? tripId,
+  ) async {
     await _client.from('promotion_uses').insert({
       'promotion_id': promotionId,
       'user_id': userId,
       'trip_id': tripId,
     });
 
-    await _client.rpc('increment_promotion_uses', params: {
-      'p_promotion_id': promotionId,
-    });
+    await _client.rpc(
+      'increment_promotion_uses',
+      params: {'p_promotion_id': promotionId},
+    );
   }
 }

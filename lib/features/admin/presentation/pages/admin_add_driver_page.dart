@@ -194,12 +194,22 @@ class _AdminAddDriverDialogState extends State<AdminAddDriverDialog> {
       backgroundColor: AppTheme.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520, maxHeight: 640),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width < 560
+              ? MediaQuery.sizeOf(context).width - 24
+              : 520,
+          maxHeight: MediaQuery.sizeOf(context).height - 40,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 16, 0),
+              padding: EdgeInsets.fromLTRB(
+                MediaQuery.sizeOf(context).width < 560 ? 16 : 24,
+                20,
+                16,
+                0,
+              ),
               child: Row(
                 children: [
                   const Icon(
@@ -231,7 +241,12 @@ class _AdminAddDriverDialogState extends State<AdminAddDriverDialog> {
             ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                padding: EdgeInsets.fromLTRB(
+                  MediaQuery.sizeOf(context).width < 560 ? 16 : 24,
+                  8,
+                  MediaQuery.sizeOf(context).width < 560 ? 16 : 24,
+                  0,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

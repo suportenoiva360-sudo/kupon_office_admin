@@ -236,7 +236,9 @@ class _AdminMapPageState extends State<AdminMapPage>
               )
               .length;
           final fallback = _provinceFallback(d, fallbackCount);
-          if (fallback == null) continue; // sem província conhecida: nada a mostrar
+          if (fallback == null) {
+            continue; // sem província conhecida: nada a mostrar
+          }
           newPos = fallback;
         }
         final prev = existingMap[id];
@@ -392,8 +394,8 @@ class _AdminMapPageState extends State<AdminMapPage>
           final userMap = d['users'] as Map<String, dynamic>?;
           names[d['id'] as String] =
               (userMap?['name'] as String?)?.trim().isNotEmpty == true
-                  ? (userMap!['name'] as String).trim()
-                  : 'Motorista';
+              ? (userMap!['name'] as String).trim()
+              : 'Motorista';
         }
       }
 
@@ -609,16 +611,16 @@ class _AdminMapPageState extends State<AdminMapPage>
             final id = rec['id'] as String?;
             if (id == null) return;
 
-      final lat = (rec['current_lat'] as num?)?.toDouble();
-      final lng = (rec['current_lng'] as num?)?.toDouble();
-      final isOnline = rec['is_online'] as bool?;
-      final isApproved = rec['is_approved'] as bool?;
-      final isBlocked = rec['is_blocked'] as bool?;
+            final lat = (rec['current_lat'] as num?)?.toDouble();
+            final lng = (rec['current_lng'] as num?)?.toDouble();
+            final isOnline = rec['is_online'] as bool?;
+            final isApproved = rec['is_approved'] as bool?;
+            final isBlocked = rec['is_blocked'] as bool?;
 
-      final idx = _drivers.indexWhere((d) => d.id == id);
+            final idx = _drivers.indexWhere((d) => d.id == id);
 
-      // If explicitly marked offline, unapproved or blocked
-      if (isOnline == false || isApproved == false || isBlocked == true) {
+            // If explicitly marked offline, unapproved or blocked
+            if (isOnline == false || isApproved == false || isBlocked == true) {
               if (idx != -1) {
                 final name = _drivers[idx].name;
                 setState(() {
@@ -661,11 +663,12 @@ class _AdminMapPageState extends State<AdminMapPage>
                   _drivers[idx] = updated;
                   if (_selectedDriver?.id == id) _selectedDriver = updated;
                 });
-              } else if (isOnline != false && isApproved != false && isBlocked != true) {
+              } else if (isOnline != false &&
+                  isApproved != false &&
+                  isBlocked != true) {
                 // Realtime payload não inclui join de users; usa o nome já
                 // carregado em _drivers (se já existia) ou faz lookup lazy.
-                final existingName =
-                    idx != -1 ? _drivers[idx].name : null;
+                final existingName = idx != -1 ? _drivers[idx].name : null;
                 final name = existingName ?? 'Motorista';
                 final marker = _DriverMarker(
                   id: id,
@@ -865,19 +868,20 @@ class _AdminMapPageState extends State<AdminMapPage>
           ),
 
           // ── Left overlays: Analytics + Demand Zones ──
-          Positioned(
-            top: 90,
-            left: 16,
-            bottom: _selectedDriver != null ? 200 : 24,
-            child: _buildLeftOverlays(),
-          ),
+          if (MediaQuery.sizeOf(context).width >= 1100)
+            Positioned(
+              top: 90,
+              left: 16,
+              bottom: _selectedDriver != null ? 200 : 24,
+              child: _buildLeftOverlays(),
+            ),
 
           // ── Right overlays: Vehicle filters + Event Log ──
           AnimatedPositioned(
             duration: const Duration(milliseconds: 320),
             curve: Curves.easeInOutCubic,
             top: 90,
-            right: _sidePanelOpen ? 16 : -380,
+            right: _sidePanelOpen ? 12 : -380,
             bottom: _selectedDriver != null ? 200 : 24,
             child: AnimatedOpacity(
               duration: const Duration(milliseconds: 260),
@@ -933,7 +937,9 @@ class _AdminMapPageState extends State<AdminMapPage>
       final hasGps = d.hasGps;
       final markerSize = isSelected ? 62.0 : (isMoto ? 42.0 : 46.0);
       final assetSize = isSelected ? 44.0 : (isMoto ? 28.0 : 32.0);
-      final color = hasGps ? _markerColor(d.category) : AppTheme.onSurfaceVariant;
+      final color = hasGps
+          ? _markerColor(d.category)
+          : AppTheme.onSurfaceVariant;
 
       return Marker(
         point: d.position,
@@ -970,9 +976,9 @@ class _AdminMapPageState extends State<AdminMapPage>
                     height: isSelected ? 48.0 : (isMoto ? 34.0 : 36.0),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: const Color(0xFF14171A).withValues(
-                        alpha: hasGps ? 0.85 : 0.55,
-                      ),
+                      color: const Color(
+                        0xFF14171A,
+                      ).withValues(alpha: hasGps ? 0.85 : 0.55),
                       border: Border.all(
                         color: isSelected
                             ? Colors.white
@@ -1769,7 +1775,7 @@ class _AdminMapPageState extends State<AdminMapPage>
 
   Widget _buildRightOverlays() {
     return SizedBox(
-      width: 340,
+      width: MediaQuery.sizeOf(context).width < 900 ? 280 : 340,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -2592,6 +2598,7 @@ class _DriverMarker {
   final int totalTrips;
   final LatLng position;
   final double heading;
+
   /// False quando o motorista está online mas sem coordenadas reportadas —
   /// posição aproximada no centro da província.
   final bool hasGps;

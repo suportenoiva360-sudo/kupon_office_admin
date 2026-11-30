@@ -20,6 +20,7 @@ import 'package:kupon_office_admin/features/admin/presentation/pages/admin_map_p
 import 'package:kupon_office_admin/features/admin/presentation/pages/admin_cancelamentos_page.dart';
 import 'package:kupon_office_admin/features/admin/presentation/pages/admin_face_reviews_page.dart';
 import 'package:kupon_office_admin/features/admin/presentation/pages/admin_trips_page.dart';
+import 'package:kupon_office_admin/features/admin/presentation/pages/admin_app_releases_page.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -79,17 +80,15 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => const AdminLoginPage(),
     ),
     StatefulShellRoute.indexedStack(
-      builder: (context, state, navigationShell) => AdminShell(
-        navigationShell: navigationShell,
-      ),
+      builder: (context, state, navigationShell) =>
+          AdminShell(navigationShell: navigationShell),
       branches: [
         StatefulShellBranch(
           routes: [
             GoRoute(
               path: '/dashboard',
-              pageBuilder: (context, state) => const NoTransitionPage(
-                child: AdminDashboardPage(),
-              ),
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: AdminDashboardPage()),
             ),
           ],
         ),
@@ -97,9 +96,8 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/motoristas',
-              pageBuilder: (context, state) => const NoTransitionPage(
-                child: AdminDriversPage(),
-              ),
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: AdminDriversPage()),
             ),
           ],
         ),
@@ -107,9 +105,13 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/usuarios',
-              pageBuilder: (context, state) => const NoTransitionPage(
-                child: AdminUsersPage(),
-              ),
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: AdminUsersPage()),
+            ),
+            GoRoute(
+              path: '/motorista/:id',
+              builder: (context, state) =>
+                  AdminDriverDetailPage(driverId: state.pathParameters['id']!),
             ),
           ],
         ),
@@ -117,9 +119,8 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/financeiro',
-              pageBuilder: (context, state) => const NoTransitionPage(
-                child: AdminFinanceiroPage(),
-              ),
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: AdminFinanceiroPage()),
             ),
           ],
         ),
@@ -127,9 +128,8 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/suporte',
-              pageBuilder: (context, state) => const NoTransitionPage(
-                child: AdminSuportePage(),
-              ),
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: AdminSuportePage()),
             ),
           ],
         ),
@@ -137,9 +137,8 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/promocoes',
-              pageBuilder: (context, state) => const NoTransitionPage(
-                child: AdminPromocoesPage(),
-              ),
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: AdminPromocoesPage()),
             ),
           ],
         ),
@@ -147,9 +146,8 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/recompensas',
-              pageBuilder: (context, state) => const NoTransitionPage(
-                child: AdminRecompensasPage(),
-              ),
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: AdminRecompensasPage()),
             ),
           ],
         ),
@@ -157,9 +155,8 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/planos',
-              pageBuilder: (context, state) => const NoTransitionPage(
-                child: AdminPlanosPage(),
-              ),
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: AdminPlanosPage()),
             ),
           ],
         ),
@@ -167,9 +164,8 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/pacotes',
-              pageBuilder: (context, state) => const NoTransitionPage(
-                child: AdminDriverPackagesPage(),
-              ),
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: AdminDriverPackagesPage()),
             ),
           ],
         ),
@@ -177,9 +173,8 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/configuracoes',
-              pageBuilder: (context, state) => const NoTransitionPage(
-                child: AdminConfiguracoesPage(),
-              ),
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: AdminConfiguracoesPage()),
             ),
           ],
         ),
@@ -187,9 +182,8 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/sos',
-              pageBuilder: (context, state) => const NoTransitionPage(
-                child: AdminSosPage(),
-              ),
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: AdminSosPage()),
             ),
           ],
         ),
@@ -197,9 +191,8 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/verificacoes',
-              pageBuilder: (context, state) => const NoTransitionPage(
-                child: AdminFaceReviewsPage(),
-              ),
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: AdminFaceReviewsPage()),
             ),
           ],
         ),
@@ -207,9 +200,8 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/cancelamentos',
-              pageBuilder: (context, state) => const NoTransitionPage(
-                child: AdminCancelamentosPage(),
-              ),
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: AdminCancelamentosPage()),
             ),
           ],
         ),
@@ -217,9 +209,17 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/viagens',
-              pageBuilder: (context, state) => const NoTransitionPage(
-                child: AdminTripsPage(),
-              ),
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: AdminTripsPage()),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/versoes',
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: AdminAppReleasesPage()),
             ),
           ],
         ),
@@ -229,13 +229,6 @@ final GoRouter appRouter = GoRouter(
       path: '/mapa',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const AdminMapPage(),
-    ),
-    GoRoute(
-      path: '/motorista/:id',
-      parentNavigatorKey: _rootNavigatorKey,
-      builder: (context, state) => AdminDriverDetailPage(
-        driverId: state.pathParameters['id']!,
-      ),
     ),
   ],
 );

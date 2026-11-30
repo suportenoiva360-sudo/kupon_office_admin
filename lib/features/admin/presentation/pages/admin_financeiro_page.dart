@@ -173,7 +173,12 @@ class _AdminFinanceiroPageState extends State<AdminFinanceiroPage>
           headerSliverBuilder: (context, innerBoxIsScrolled) => [
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
+                padding: EdgeInsets.fromLTRB(
+                  MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                  20,
+                  MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                  12,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -196,7 +201,11 @@ class _AdminFinanceiroPageState extends State<AdminFinanceiroPage>
                   controller: _tabCtrl,
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: MediaQuery.sizeOf(context).width < 600
+                        ? 16
+                        : 24,
+                  ),
                   indicatorColor: AppTheme.primaryContainer,
                   indicatorWeight: 3,
                   indicatorSize: TabBarIndicatorSize.label,
@@ -360,13 +369,17 @@ class _AdminFinanceiroPageState extends State<AdminFinanceiroPage>
             children: [
               Row(
                 children: [
-                  Text(
-                    'Tarifas e Finanças',
-                    style: GoogleFonts.spaceGrotesk(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFFE5E2E1),
-                      letterSpacing: -0.5,
+                  Flexible(
+                    child: Text(
+                      'Tarifas e Finanças',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.spaceGrotesk(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFFE5E2E1),
+                        letterSpacing: -0.5,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -601,7 +614,8 @@ class _AdminFinanceiroPageState extends State<AdminFinanceiroPage>
         value: '${_pendingTopups.length}',
         icon: Icons.currency_exchange_rounded,
         color: const Color(0xFF26C6DA),
-        subtitle: '${_fmt(_pendingTopupsAmount)} Kup a confirmar · '
+        subtitle:
+            '${_fmt(_pendingTopupsAmount)} Kup a confirmar · '
             'não é receita até ser gasto',
       ),
       _kpiCard(
@@ -847,7 +861,12 @@ class _AdminFinanceiroPageState extends State<AdminFinanceiroPage>
       color: AppTheme.primaryContainer,
       backgroundColor: AppTheme.surfaceContainerLow,
       child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+        padding: EdgeInsets.fromLTRB(
+          MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+          16,
+          MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+          32,
+        ),
         itemCount: items.length,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (_, i) => _buildTxTile(items[i]),
@@ -1325,7 +1344,12 @@ class _AdminFinanceiroPageState extends State<AdminFinanceiroPage>
       color: AppTheme.primaryContainer,
       backgroundColor: AppTheme.surfaceContainerLow,
       child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+        padding: EdgeInsets.fromLTRB(
+          MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+          16,
+          MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+          32,
+        ),
         itemCount: _pendingTopups.length,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (_, i) {
@@ -1372,7 +1396,12 @@ class _AdminFinanceiroPageState extends State<AdminFinanceiroPage>
       color: AppTheme.primaryContainer,
       backgroundColor: AppTheme.surfaceContainerLow,
       child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+        padding: EdgeInsets.fromLTRB(
+          MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+          16,
+          MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+          32,
+        ),
         itemCount: _pendingSubs.length,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (_, i) {
@@ -1579,88 +1608,98 @@ class _AdminFinanceiroPageState extends State<AdminFinanceiroPage>
       context: context,
       backgroundColor: AppTheme.surfaceContainerLow,
       isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      enableDrag: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppTheme.outlineVariant.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                _buildAvatar(photo, name),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name,
-                        style: GoogleFonts.spaceGrotesk(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFFE5E2E1),
+        padding: EdgeInsets.fromLTRB(
+          MediaQuery.sizeOf(ctx).width < 380 ? 16 : 24,
+          12,
+          MediaQuery.sizeOf(ctx).width < 380 ? 16 : 24,
+          MediaQuery.viewInsetsOf(ctx).bottom +
+              MediaQuery.paddingOf(ctx).bottom +
+              20,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  _buildAvatar(photo, name),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          style: GoogleFonts.spaceGrotesk(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFFE5E2E1),
+                          ),
                         ),
-                      ),
-                      Text(
-                        'Tel: $phone',
-                        style: GoogleFonts.spaceGrotesk(
-                          fontSize: 12,
-                          color: const Color(0xFFE2BFB0).withValues(alpha: 0.6),
+                        Text(
+                          'Tel: $phone',
+                          style: GoogleFonts.spaceGrotesk(
+                            fontSize: 12,
+                            color: const Color(
+                              0xFFE2BFB0,
+                            ).withValues(alpha: 0.6),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                _typeChip(type),
-              ],
-            ),
-            const SizedBox(height: 20),
-            const Divider(color: Color(0xFF2A2A2A)),
-            const SizedBox(height: 12),
-            _detailRow('Valor', '${_fmt(amount.abs())} Kup', isHighlight: true),
-            _detailRow('Status', _statusText(status)),
-            _detailRow('Data / Hora', date),
-            _detailRow('Descrição', desc),
-            if (balAfter != null)
+                  _typeChip(type),
+                ],
+              ),
+              const SizedBox(height: 20),
+              const Divider(color: Color(0xFF2A2A2A)),
+              const SizedBox(height: 12),
               _detailRow(
-                'Saldo após operação',
-                '${_fmt((balAfter as num).toInt())} Kup',
+                'Valor',
+                '${_fmt(amount.abs())} Kup',
+                isHighlight: true,
               ),
-            _detailRow('ID da Transação', id),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () => Navigator.pop(ctx),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppTheme.surfaceContainerHighest,
-                  foregroundColor: const Color(0xFFE5E2E1),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+              _detailRow('Status', _statusText(status)),
+              _detailRow('Data / Hora', date),
+              _detailRow('Descrição', desc),
+              if (balAfter != null)
+                _detailRow(
+                  'Saldo após operação',
+                  '${_fmt((balAfter as num).toInt())} Kup',
+                ),
+              _detailRow('ID da Transação', id),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppTheme.surfaceContainerHighest,
+                    foregroundColor: const Color(0xFFE5E2E1),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    'Fechar',
+                    style: GoogleFonts.spaceGrotesk(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
-                child: Text(
-                  'Fechar',
-                  style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.bold),
-                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

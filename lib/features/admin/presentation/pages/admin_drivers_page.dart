@@ -174,7 +174,9 @@ class _AdminDriversPageState extends State<AdminDriversPage>
               color: AppTheme.primaryContainer,
               backgroundColor: AppTheme.surfaceContainerLow,
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(28),
+                padding: EdgeInsets.all(
+                  MediaQuery.sizeOf(context).width < 600 ? 16 : 28,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -189,7 +191,9 @@ class _AdminDriversPageState extends State<AdminDriversPage>
                     const SizedBox(height: 24),
                     _buildSearchAndFilters(),
                     const SizedBox(height: 20),
-                    _buildDriversList(),
+                    _buildDriversList(
+                      forceGrid: MediaQuery.sizeOf(context).width < 950,
+                    ),
                     const SizedBox(height: 24),
                   ],
                 ),
@@ -203,34 +207,43 @@ class _AdminDriversPageState extends State<AdminDriversPage>
   // ──────────────────────────────────────────────────────────────────────────
 
   Widget _buildHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 620;
+        return Flex(
+          direction: compact ? Axis.vertical : Axis.horizontal,
+          crossAxisAlignment: compact
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.end,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Gestão de Motoristas',
-              style: GoogleFonts.spaceGrotesk(
-                fontSize: 26,
-                fontWeight: FontWeight.w800,
-                color: AppTheme.onSurface,
-                letterSpacing: -0.5,
-              ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Gestão de Motoristas',
+                  style: GoogleFonts.spaceGrotesk(
+                    fontSize: compact ? 22 : 26,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.onSurface,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Monitore e gerencie ${_drivers.length} motoristas na sua frota.',
+                  style: GoogleFonts.spaceGrotesk(
+                    fontSize: 14,
+                    color: AppTheme.onSurfaceVariant.withValues(alpha: 0.7),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Monitore e gerencie ${_drivers.length} motoristas na sua frota.',
-              style: GoogleFonts.spaceGrotesk(
-                fontSize: 14,
-                color: AppTheme.onSurfaceVariant.withValues(alpha: 0.7),
-              ),
-            ),
+            if (compact) const SizedBox(height: 14),
+            _buildAddButton(),
           ],
-        ),
-        _buildAddButton(),
-      ],
+        );
+      },
     );
   }
 
@@ -459,121 +472,141 @@ class _AdminDriversPageState extends State<AdminDriversPage>
         ),
         const SizedBox(height: 14),
         // Tabs + Category filter row
-        Row(
-          children: [
-            // Status tabs
-            Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: AppTheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: AppTheme.outlineVariant.withValues(alpha: 0.3),
-                ),
-              ),
-              child: Row(
-                children: [
-                  _buildTab(0, 'Todos'),
-                  _buildTab(1, 'Online'),
-                  _buildTab(3, 'Em Corrida'),
-                  _buildTab(2, 'Offline'),
-                ],
-              ),
-            ),
-            const SizedBox(width: 14),
-
-            // Category dropdown
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-              decoration: BoxDecoration(
-                color: AppTheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: AppTheme.outlineVariant.withValues(alpha: 0.3),
-                ),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  value: _selectedCategory,
-                  dropdownColor: AppTheme.surfaceContainerLow,
-                  icon: Icon(
-                    Icons.expand_more_rounded,
-                    color: AppTheme.onSurfaceVariant.withValues(alpha: 0.7),
-                    size: 18,
-                  ),
-                  style: GoogleFonts.spaceGrotesk(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.onSurface,
-                  ),
-                  onChanged: (String? val) {
-                    if (val != null) setState(() => _selectedCategory = val);
-                  },
-                  items:
-                      <String>[
-                        'All',
-                        'Moto',
-                        'Car_Standard',
-                        'Car_Comfort',
-                        'Car_Luxury',
-                      ].map<DropdownMenuItem<String>>((String value) {
-                        return DropdownMenuItem<String>(
-                          value: value,
-                          child: Text(
-                            value == 'All' ? 'Todos os Tipos' : value,
-                          ),
-                        );
-                      }).toList(),
-                ),
-              ),
-            ),
-            const SizedBox(width: 14),
-
-            // Advanced filters button
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: AppTheme.outlineVariant.withValues(alpha: 0.5),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.tune_rounded,
-                    size: 16,
-                    color: AppTheme.onSurfaceVariant.withValues(alpha: 0.7),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Filtros Avançados',
-                    style: GoogleFonts.spaceGrotesk(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: AppTheme.onSurfaceVariant.withValues(alpha: 0.7),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final rowWidth = constraints.maxWidth < 1080
+                ? 1080.0
+                : constraints.maxWidth;
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(
+                width: rowWidth,
+                child: Row(
+                  children: [
+                    // Status tabs
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: AppTheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: AppTheme.outlineVariant.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          _buildTab(0, 'Todos'),
+                          _buildTab(1, 'Online'),
+                          _buildTab(3, 'Em Corrida'),
+                          _buildTab(2, 'Offline'),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 14),
+                    // Category dropdown
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: AppTheme.outlineVariant.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: _selectedCategory,
+                          dropdownColor: AppTheme.surfaceContainerLow,
+                          icon: Icon(
+                            Icons.expand_more_rounded,
+                            color: AppTheme.onSurfaceVariant.withValues(
+                              alpha: 0.7,
+                            ),
+                            size: 18,
+                          ),
+                          style: GoogleFonts.spaceGrotesk(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.onSurface,
+                          ),
+                          onChanged: (String? val) {
+                            if (val != null) {
+                              setState(() => _selectedCategory = val);
+                            }
+                          },
+                          items:
+                              <String>[
+                                'All',
+                                'Moto',
+                                'Car_Standard',
+                                'Car_Comfort',
+                                'Car_Luxury',
+                              ].map<DropdownMenuItem<String>>((String value) {
+                                return DropdownMenuItem<String>(
+                                  value: value,
+                                  child: Text(
+                                    value == 'All' ? 'Todos os Tipos' : value,
+                                  ),
+                                );
+                              }).toList(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    // Advanced filters button
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: AppTheme.outlineVariant.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.tune_rounded,
+                            size: 16,
+                            color: AppTheme.onSurfaceVariant.withValues(
+                              alpha: 0.7,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Filtros Avançados',
+                            style: GoogleFonts.spaceGrotesk(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: AppTheme.onSurfaceVariant.withValues(
+                                alpha: 0.7,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    _buildViewToggle(),
+                    const Spacer(),
+                    Text(
+                      '${_filtered.length} resultado${_filtered.length == 1 ? '' : 's'}',
+                      style: GoogleFonts.spaceGrotesk(
+                        fontSize: 12,
+                        color: AppTheme.onSurfaceVariant.withValues(alpha: 0.5),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-
-            const SizedBox(width: 14),
-            _buildViewToggle(),
-            const SizedBox(width: 14),
-
-            const Spacer(),
-
-            // Results count
-            Text(
-              '${_filtered.length} resultado${_filtered.length == 1 ? '' : 's'}',
-              style: GoogleFonts.spaceGrotesk(
-                fontSize: 12,
-                color: AppTheme.onSurfaceVariant.withValues(alpha: 0.5),
-              ),
-            ),
-          ],
+            );
+          },
         ),
       ],
     );
@@ -608,7 +641,7 @@ class _AdminDriversPageState extends State<AdminDriversPage>
   // Drivers Table
   // ──────────────────────────────────────────────────────────────────────────
 
-  Widget _buildDriversList() {
+  Widget _buildDriversList({bool forceGrid = false}) {
     final items = _filtered;
 
     if (items.isEmpty) {
@@ -648,7 +681,9 @@ class _AdminDriversPageState extends State<AdminDriversPage>
       );
     }
 
-    return _gridMode ? _buildDriversGrid(items) : _buildDriversTable(items);
+    return (forceGrid || _gridMode)
+        ? _buildDriversGrid(items)
+        : _buildDriversTable(items);
   }
 
   Widget _buildViewToggle() {
@@ -771,7 +806,9 @@ class _AdminDriversPageState extends State<AdminDriversPage>
       clipBehavior: Clip.antiAlias,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final crossAxis = (constraints.maxWidth / 300).floor().clamp(2, 4);
+          final crossAxis = constraints.maxWidth < 600
+              ? 1
+              : (constraints.maxWidth / 300).floor().clamp(2, 4);
           return GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),

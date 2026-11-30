@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kupon_office_admin/app/theme/app_theme.dart';
 import 'package:kupon_office_admin/core/widgets/kupon_loader.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kupon_office_admin/core/widgets/app_snackbar.dart';
+import 'package:kupon_office_admin/repositories/driver_repository.dart';
 
 class AdminUsersPage extends StatefulWidget {
   const AdminUsersPage({super.key});
@@ -21,7 +23,12 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
   String? _roleFilter;
   List<Map<String, dynamic>> _users = [];
 
+  // Passageiros: corridas dos últimos 90 dias. Motoristas: total de
+  // viagens concluídas de toda a carreira, vindo de drivers.total_trips.
   final Map<String, int> _tripCounts = {};
+  final Map<String, int> _driverTripCounts = {};
+  final Map<String, String> _driverIdsByUser = {};
+  final Map<String, double> _driverRatings = {};
   final Map<String, double> _userSpent = {};
   final Map<String, double> _ratingSum = {};
   final Map<String, int> _ratingCount = {};
@@ -59,13 +66,30 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
           .toUtc()
           .subtract(const Duration(days: 90))
           .toIso8601String();
-      final trips = await _db
-          .from('trips')
-          .select('passenger_id, fare, passenger_rating, created_at, status')
-          .gte('created_at', since)
-          .limit(1000);
+      final results = await Future.wait([
+        _db
+            .from('trips')
+            .select('passenger_id, fare, passenger_rating, created_at, status')
+            .gte('created_at', since)
+            .limit(1000),
+        _db.from('drivers').select('id, user_id, total_trips, rating'),
+      ]);
+      final trips = results[0] as List;
+      final driverRows = results[1] as List;
 
       _tripCounts.clear();
+      _driverTripCounts.clear();
+      _driverIdsByUser.clear();
+      _driverRatings.clear();
+      for (final row in driverRows) {
+        final userId = row['user_id'] as String?;
+        final driverId = row['id'] as String?;
+        if (userId == null || driverId == null) continue;
+        _driverIdsByUser[userId] = driverId;
+        _driverTripCounts[userId] = (row['total_trips'] as num?)?.toInt() ?? 0;
+        final rating = row['rating'] as num?;
+        if (rating != null) _driverRatings[userId] = rating.toDouble();
+      }
       _userSpent.clear();
       _ratingSum.clear();
       _ratingCount.clear();
@@ -83,7 +107,9 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
         final planName = plan is Map ? plan['name'] as String? : null;
         if (uid != null && planName != null) _activePlans[uid] = planName;
       }
-      for (final t in trips as List) {
+      for (final t in trips) {
+        // Para passageiros, contar apenas corridas concluídas.
+        if (t['status'] != 'completed') continue;
         final pid = t['passenger_id'] as String?;
         if (pid == null) continue;
         _tripCounts[pid] = (_tripCounts[pid] ?? 0) + 1;
@@ -126,7 +152,11 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
     return list;
   }
 
-  int _numTrips(Map<String, dynamic> u) => _tripCounts[u['id']] ?? 0;
+  int _numTrips(Map<String, dynamic> u) {
+    final userId = u['id'] as String?;
+    if (u['role'] == 'driver') return _driverTripCounts[userId] ?? 0;
+    return _tripCounts[userId] ?? 0;
+  }
 
   Future<void> _openDetail(Map<String, dynamic> user) async {
     final avg = _ratingCount[user['id']];
@@ -134,9 +164,14 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
       context: context,
       builder: (_) => _UserDetailDialog(
         user: user,
-        tripCount: _tripCounts[user['id']] ?? 0,
+        tripCount: _numTrips(user),
+        driverId: _driverIdsByUser[user['id']],
         totalSpent: _userSpent[user['id']] ?? 0.0,
-        avgRating: avg == null ? null : ((_ratingSum[user['id']] ?? 0) / avg),
+        avgRating: user['role'] == 'driver'
+            ? _driverRatings[user['id']]
+            : avg == null
+            ? null
+            : ((_ratingSum[user['id']] ?? 0) / avg),
       ),
     );
     if (mounted) _load();
@@ -163,7 +198,9 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
               backgroundColor: AppTheme.surfaceContainerLow,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(28),
+                padding: EdgeInsets.all(
+                  MediaQuery.sizeOf(context).width < 600 ? 16 : 28,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -173,7 +210,9 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
                     const SizedBox(height: 24),
                     _buildSearchAndFilters(),
                     const SizedBox(height: 20),
-                    _buildUsersList(),
+                    _buildUsersList(
+                      forceGrid: MediaQuery.sizeOf(context).width < 950,
+                    ),
                     const SizedBox(height: 24),
                   ],
                 ),
@@ -198,7 +237,7 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
               Text(
                 'Gestão de Utilizadores',
                 style: GoogleFonts.spaceGrotesk(
-                  fontSize: 26,
+                  fontSize: MediaQuery.sizeOf(context).width < 600 ? 22 : 26,
                   fontWeight: FontWeight.w800,
                   color: AppTheme.onSurface,
                   letterSpacing: -0.5,
@@ -370,53 +409,60 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
   // ──────────────────────────────────────────────────────────────────────────
 
   Widget _buildSearchAndFilters() {
-    return Row(
-      spacing: 14,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Container(
-          width: 320,
-          decoration: BoxDecoration(
-            color: AppTheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(14),
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 320,
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppTheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: TextField(
+                controller: _searchCtrl,
+                onChanged: (_) => setState(() {}),
+                style: GoogleFonts.spaceGrotesk(
+                  fontSize: 13,
+                  color: AppTheme.onSurface,
+                ),
+                decoration: InputDecoration(
+                  hintText: 'Pesquisar por nome, e-mail ou telefone...',
+                  hintStyle: GoogleFonts.spaceGrotesk(
+                    fontSize: 13,
+                    color: AppTheme.onSurfaceVariant.withValues(alpha: 0.45),
+                  ),
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    size: 18,
+                    color: AppTheme.onSurfaceVariant.withValues(alpha: 0.5),
+                  ),
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                ),
+              ),
+            ),
           ),
-          child: TextField(
-            controller: _searchCtrl,
-            onChanged: (_) => setState(() {}),
+          const SizedBox(width: 14),
+          _buildRoleDropdown(),
+          const SizedBox(width: 14),
+          _buildViewToggle(),
+          const SizedBox(width: 14),
+          Text(
+            '${_filtered.length} resultado${_filtered.length == 1 ? '' : 's'}',
             style: GoogleFonts.spaceGrotesk(
-              fontSize: 13,
-              color: AppTheme.onSurface,
-            ),
-            decoration: InputDecoration(
-              hintText: 'Pesquisar por nome, e-mail ou telefone...',
-              hintStyle: GoogleFonts.spaceGrotesk(
-                fontSize: 13,
-                color: AppTheme.onSurfaceVariant.withValues(alpha: 0.45),
-              ),
-              prefixIcon: Icon(
-                Icons.search_rounded,
-                size: 18,
-                color: AppTheme.onSurfaceVariant.withValues(alpha: 0.5),
-              ),
-              border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 12,
-              ),
+              fontSize: 12,
+              color: AppTheme.onSurfaceVariant.withValues(alpha: 0.5),
             ),
           ),
-        ),
-        _buildRoleDropdown(),
-        _buildViewToggle(),
-        const Spacer(),
-        Text(
-          '${_filtered.length} resultado${_filtered.length == 1 ? '' : 's'}',
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 12,
-            color: AppTheme.onSurfaceVariant.withValues(alpha: 0.5),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -520,7 +566,7 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
   // Users List (table / grid)
   // ──────────────────────────────────────────────────────────────────────────
 
-  Widget _buildUsersList() {
+  Widget _buildUsersList({bool forceGrid = false}) {
     final items = _filtered;
 
     if (items.isEmpty) {
@@ -560,7 +606,9 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
       );
     }
 
-    return _gridMode ? _buildUsersGrid(items) : _buildUsersTable(items);
+    return (forceGrid || _gridMode)
+        ? _buildUsersGrid(items)
+        : _buildUsersTable(items);
   }
 
   Widget _buildUsersTable(List<Map<String, dynamic>> items) {
@@ -585,7 +633,7 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
               children: [
                 Expanded(flex: 3, child: _headerLabel('UTILIZADOR')),
                 Expanded(flex: 2, child: _headerLabel('PAPEL')),
-                Expanded(flex: 1, child: _headerLabel('CORRIDAS')),
+                Expanded(flex: 1, child: _headerLabel('VIAGENS')),
                 Expanded(flex: 2, child: _headerLabel('TELEFONE')),
                 Expanded(flex: 2, child: _headerLabel('REGISTO')),
                 Expanded(
@@ -695,12 +743,17 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
             ),
             Expanded(
               flex: 1,
-              child: Text(
-                '${_numTrips(user)}',
-                style: GoogleFonts.spaceGrotesk(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.onSurface.withValues(alpha: 0.8),
+              child: Tooltip(
+                message: role == 'driver'
+                    ? 'Viagens concluídas em todo o histórico do motorista'
+                    : 'Corridas dos últimos 90 dias',
+                child: Text(
+                  '${_numTrips(user)}',
+                  style: GoogleFonts.spaceGrotesk(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.onSurface.withValues(alpha: 0.8),
+                  ),
                 ),
               ),
             ),
@@ -767,7 +820,9 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
       clipBehavior: Clip.antiAlias,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final crossAxis = (constraints.maxWidth / 280).floor().clamp(2, 5);
+          final crossAxis = constraints.maxWidth < 560
+              ? 1
+              : (constraints.maxWidth / 280).floor().clamp(2, 5);
           return GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -862,7 +917,9 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    '${_numTrips(user)} corridas',
+                    role == 'driver'
+                        ? '${_numTrips(user)} viagens concluídas'
+                        : '${_numTrips(user)} corridas concluídas (90 dias)',
                     style: GoogleFonts.spaceGrotesk(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -1024,12 +1081,14 @@ class _UserDetailDialog extends StatefulWidget {
   const _UserDetailDialog({
     required this.user,
     required this.tripCount,
+    this.driverId,
     required this.totalSpent,
     this.avgRating,
   });
 
   final Map<String, dynamic> user;
   final int tripCount;
+  final String? driverId;
   final double totalSpent;
   final double? avgRating;
 
@@ -1044,8 +1103,10 @@ class _UserDetailDialogState extends State<_UserDetailDialog> {
   List<Map<String, dynamic>> _trips = [];
   Map<String, dynamic>? _plan;
   int _ticketCount = 0;
+  Map<String, dynamic>? _driverStats;
 
   Map<String, dynamic> get _user => widget.user;
+  bool get _isDriver => _user['role'] == 'driver';
 
   @override
   void initState() {
@@ -1055,14 +1116,33 @@ class _UserDetailDialogState extends State<_UserDetailDialog> {
 
   Future<void> _load() async {
     try {
-      final trips = await _db
-          .from('trips')
-          .select(
-            'id, status, category, created_at, pickup_name, destination_name, fare, completed_at',
-          )
-          .eq('passenger_id', _user['id'])
-          .order('created_at', ascending: false)
-          .limit(30);
+      final List<dynamic> trips;
+      if (_isDriver) {
+        if (widget.driverId == null) {
+          trips = [];
+        } else {
+          trips = await _db
+              .from('trips')
+              .select(
+                'id, status, category, created_at, pickup_name, destination_name, fare, completed_at, passenger:users!trips_passenger_id_fkey(name)',
+              )
+              .eq('driver_id', widget.driverId!)
+              .order('created_at', ascending: false)
+              .limit(30);
+        }
+      } else {
+        trips = await _db
+            .from('trips')
+            .select(
+              'id, status, category, created_at, pickup_name, destination_name, fare, completed_at',
+            )
+            .eq('passenger_id', _user['id'])
+            .order('created_at', ascending: false)
+            .limit(30);
+      }
+      final driverStats = _isDriver && widget.driverId != null
+          ? await DriverRepository().getDriverStats(widget.driverId!)
+          : null;
       final plan = await _db
           .from('subscriptions')
           .select('*, subscription_plans(name)')
@@ -1076,9 +1156,12 @@ class _UserDetailDialogState extends State<_UserDetailDialog> {
           .eq('user_id', _user['id']);
       if (mounted) {
         setState(() {
-          _trips = List<Map<String, dynamic>>.from(trips as List);
+          _trips = trips
+              .map((row) => Map<String, dynamic>.from(row as Map))
+              .toList();
           _plan = plan;
-          _ticketCount = (tickets as List).length;
+          _driverStats = driverStats;
+          _ticketCount = tickets.length;
           _loading = false;
         });
       }
@@ -1104,13 +1187,25 @@ class _UserDetailDialogState extends State<_UserDetailDialog> {
     return Dialog(
       backgroundColor: AppTheme.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: MediaQuery.sizeOf(context).width < 600 ? 12 : 40,
+        vertical: MediaQuery.sizeOf(context).height < 700 ? 12 : 24,
+      ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 640, maxHeight: 720),
+        constraints: BoxConstraints(
+          maxWidth: 640,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.92,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 16, 0),
+              padding: EdgeInsets.fromLTRB(
+                MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                16,
+                12,
+                0,
+              ),
               child: Row(
                 children: [
                   const Icon(
@@ -1144,7 +1239,12 @@ class _UserDetailDialogState extends State<_UserDetailDialog> {
               child: _loading
                   ? const KuponLoader()
                   : SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+                      padding: EdgeInsets.fromLTRB(
+                        MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                        8,
+                        MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                        20,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -1178,11 +1278,30 @@ class _UserDetailDialogState extends State<_UserDetailDialog> {
                             const SizedBox(height: 20),
                             _ticketCard(),
                           ],
+                          if (_isDriver && widget.driverId != null) ...[
+                            const SizedBox(height: 18),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: () {
+                                  final driverId = widget.driverId!;
+                                  Navigator.of(context).pop();
+                                  context.push('/motorista/$driverId');
+                                },
+                                icon: const Icon(Icons.open_in_new_rounded),
+                                label: const Text(
+                                  'Abrir ficha completa do motorista',
+                                ),
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 20),
                           _actionsSection(role, blocked),
                           const SizedBox(height: 24),
                           Text(
-                            'Histórico de Corridas',
+                            _isDriver
+                                ? 'Histórico de viagens realizadas'
+                                : 'Histórico de corridas solicitadas',
                             style: GoogleFonts.spaceGrotesk(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
@@ -1199,7 +1318,9 @@ class _UserDetailDialogState extends State<_UserDetailDialog> {
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Text(
-                                      'Este utilizador ainda não realizou corridas.',
+                                      _isDriver
+                                          ? 'Este motorista ainda não concluiu viagens.'
+                                          : 'Este passageiro ainda não solicitou corridas.',
                                       style: GoogleFonts.spaceGrotesk(
                                         fontSize: 12,
                                         color: AppTheme.onSurfaceVariant
@@ -1259,20 +1380,32 @@ class _UserDetailDialogState extends State<_UserDetailDialog> {
       children: [
         _miniStat(
           icon: Icons.route_rounded,
-          label: 'CORRIDAS',
-          value: '${widget.tripCount}',
+          label: _isDriver ? 'VIAGENS CONCLUÍDAS' : 'CORRIDAS (90 DIAS)',
+          value:
+              '${_isDriver ? (_driverStats?['total_trips'] ?? widget.tripCount) : widget.tripCount}',
         ),
         _miniStat(
           icon: Icons.account_balance_wallet_outlined,
-          label: 'TOTAL GASTO',
-          value: '${widget.totalSpent.toStringAsFixed(0)} Kz',
+          label: _isDriver ? 'TOTAL GANHO' : 'TOTAL GASTO (90 DIAS)',
+          value: _isDriver
+              ? '${(_driverStats?['total_earnings'] as num? ?? 0).toStringAsFixed(0)} Kz'
+              : '${widget.totalSpent.toStringAsFixed(0)} Kz',
         ),
         _miniStat(
           icon: Icons.star_rounded,
           label: 'AVALIAÇÃO',
-          value: widget.avgRating == null
+          value:
+              (_isDriver
+                      ? (_driverStats?['avg_rating'] as num?)?.toDouble() ??
+                            widget.avgRating
+                      : widget.avgRating) ==
+                  null
               ? '–'
-              : widget.avgRating!.toStringAsFixed(1),
+              : (_isDriver
+                        ? ((_driverStats?['avg_rating'] as num?)?.toDouble() ??
+                              widget.avgRating!)
+                        : widget.avgRating!)
+                    .toStringAsFixed(1),
         ),
       ],
     );
@@ -1586,6 +1719,10 @@ class _UserDetailDialogState extends State<_UserDetailDialog> {
     final dest = trip['destination_name'] as String? ?? 'Destino';
     final category = trip['category'] as String? ?? '–';
     final fare = trip['fare'] as num?;
+    final passenger = trip['passenger'];
+    final passengerName = passenger is Map
+        ? passenger['name'] as String?
+        : null;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -1627,7 +1764,9 @@ class _UserDetailDialogState extends State<_UserDetailDialog> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${_fmtDate(trip['created_at'])} · $category',
+                  _isDriver && passengerName != null
+                      ? '${_fmtDate(trip['created_at'])} · $category · Passageiro: $passengerName'
+                      : '${_fmtDate(trip['created_at'])} · $category',
                   style: GoogleFonts.spaceGrotesk(
                     fontSize: 11,
                     color: AppTheme.onSurfaceVariant.withValues(alpha: 0.6),
@@ -2143,7 +2282,9 @@ class _SendNotificationDialogState extends State<_SendNotificationDialog> {
         ],
       ),
       content: SizedBox(
-        width: 430,
+        width: MediaQuery.sizeOf(context).width < 480
+            ? MediaQuery.sizeOf(context).width - 32
+            : 430,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,

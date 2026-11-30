@@ -86,16 +86,17 @@ class DriverRepository {
     double lat,
     double lng,
   ) async {
-    await _client.from('drivers').update({
-      'current_lat': lat,
-      'current_lng': lng,
-    }).eq('id', driverId);
+    await _client
+        .from('drivers')
+        .update({'current_lat': lat, 'current_lng': lng})
+        .eq('id', driverId);
   }
 
   Future<void> setOnlineStatus(String driverId, bool isOnline) async {
-    await _client.from('drivers').update({
-      'is_online': isOnline,
-    }).eq('id', driverId);
+    await _client
+        .from('drivers')
+        .update({'is_online': isOnline})
+        .eq('id', driverId);
   }
 
   /// Campos que o cliente pode alterar no perfil do motorista.
@@ -111,11 +112,7 @@ class DriverRepository {
   };
 
   /// Campos editáveis pelo utilizador em users.
-  static const Set<String> _editableUserFields = {
-    'name',
-    'phone',
-    'photo_url',
-  };
+  static const Set<String> _editableUserFields = {'name', 'phone', 'photo_url'};
 
   Future<void> updateProfile(String driverId, Map<String, dynamic> data) async {
     final filtered = Map.of(data)
@@ -123,7 +120,10 @@ class DriverRepository {
     await _client.from('drivers').update(filtered).eq('id', driverId);
   }
 
-  Future<void> updateUserProfile(String userId, Map<String, dynamic> data) async {
+  Future<void> updateUserProfile(
+    String userId,
+    Map<String, dynamic> data,
+  ) async {
     final filtered = Map.of(data)
       ..removeWhere((k, _) => !_editableUserFields.contains(k));
     await _client.from('users').update(filtered).eq('id', userId);
@@ -132,24 +132,27 @@ class DriverRepository {
   /// Aceita a viagem apenas se ainda estiver pendente e sem motorista
   /// (primeiro que aceita ganha; os restantes recebem lista vazia).
   Future<bool> acceptTrip(String tripId, String driverId) async {
-    final result = await _client.from('trips').update({
-      'driver_id': driverId,
-      'status': 'accepted',
-    }).eq('id', tripId)
-      .eq('status', 'pending')
-      .isFilter('driver_id', null)
-      .select();
+    final result = await _client
+        .from('trips')
+        .update({'driver_id': driverId, 'status': 'accepted'})
+        .eq('id', tripId)
+        .eq('status', 'pending')
+        .isFilter('driver_id', null)
+        .select();
     return result.isNotEmpty;
   }
 
   /// Inicia a viagem — só a partir de 'accepted' e atribuída ao motorista.
   /// Falha se outro processo alterou entretanto o estado.
   Future<void> startTrip(String tripId, {String? driverId}) async {
-    var query = _client.from('trips').update({
-      'status': 'in_progress',
-      'started_at': DateTime.now().toIso8601String(),
-    }).eq('id', tripId)
-      .eq('status', 'accepted');
+    var query = _client
+        .from('trips')
+        .update({
+          'status': 'in_progress',
+          'started_at': DateTime.now().toIso8601String(),
+        })
+        .eq('id', tripId)
+        .eq('status', 'accepted');
     if (driverId != null && driverId.isNotEmpty) {
       query = query.eq('driver_id', driverId);
     }
@@ -161,13 +164,16 @@ class DriverRepository {
 
   /// Cancela a viagem pelo motorista — apenas nos estados 'accepted'
   /// e 'in_progress'; nunca após conclusão.
-  Future<void> cancelTrip(String tripId, String? reason,
-      {String? driverId}) async {
-    var query = _client.from('trips').update({
-      'status': 'cancelled',
-      'cancel_reason': ?reason,
-    }).eq('id', tripId)
-      .inFilter('status', ['accepted', 'in_progress']);
+  Future<void> cancelTrip(
+    String tripId,
+    String? reason, {
+    String? driverId,
+  }) async {
+    var query = _client
+        .from('trips')
+        .update({'status': 'cancelled', 'cancel_reason': ?reason})
+        .eq('id', tripId)
+        .inFilter('status', ['accepted', 'in_progress']);
     if (driverId != null && driverId.isNotEmpty) {
       query = query.eq('driver_id', driverId);
     }
@@ -183,16 +189,15 @@ class DriverRepository {
 
     final result = await _client
         .from('trips')
-        .select('fare, commission')
+        .select('fare')
         .eq('driver_id', driverId)
         .eq('status', 'completed')
         .gte('completed_at', startOfDay.toIso8601String());
 
     int total = 0;
     for (final trip in result) {
-      final fare = trip['fare'] as int? ?? 0;
-      final commission = trip['commission'] as int? ?? 0;
-      total += fare - commission;
+      final fare = (trip['fare'] as num?)?.toInt() ?? 0;
+      total += fare;
     }
     return total;
   }
@@ -216,7 +221,9 @@ class DriverRepository {
     int limit = 20,
   }) async {
     try {
-      final tenMinutesAgo = DateTime.now().toUtc().subtract(const Duration(minutes: 10));
+      final tenMinutesAgo = DateTime.now().toUtc().subtract(
+        const Duration(minutes: 10),
+      );
       var query = _client
           .from('trips')
           .select('*, users!trips_passenger_id_fkey(name, photo_url)')
@@ -252,7 +259,9 @@ class DriverRepository {
   Future<List<Map<String, dynamic>>> getDriverEarnings(String driverId) async {
     return await _client
         .from('trips')
-        .select('id, fare, commission, distance, duration, category, created_at, completed_at, destination_name')
+        .select(
+          'id, fare, commission, distance, duration, category, created_at, completed_at, destination_name',
+        )
         .eq('driver_id', driverId)
         .eq('status', 'completed')
         .order('created_at', ascending: false)
@@ -260,34 +269,40 @@ class DriverRepository {
   }
 
   Future<Map<String, dynamic>?> getDriverStats(String driverId) async {
-    final trips = await _client
-        .from('trips')
-        .select('fare, commission, driver_rating')
-        .eq('driver_id', driverId)
-        .eq('status', 'completed');
+    const pageSize = 500;
+    var offset = 0;
+    var totalTrips = 0;
+    var totalEarnings = 0;
+    var totalRating = 0.0;
+    var ratedCount = 0;
 
-    if (trips.isEmpty) {
-      return {'total_trips': 0, 'total_earnings': 0, 'avg_rating': 0.0};
-    }
+    // Paginar para não truncar os totais de carreira no limite padrão do PostgREST.
+    while (true) {
+      final trips = await _client
+          .from('trips')
+          .select('fare, driver_rating')
+          .eq('driver_id', driverId)
+          .eq('status', 'completed')
+          .order('completed_at', ascending: true)
+          .range(offset, offset + pageSize - 1);
 
-    int totalEarnings = 0;
-    double totalRating = 0;
-    int ratedCount = 0;
-
-    for (final trip in trips) {
-      final fare = trip['fare'] as int? ?? 0;
-      final commission = trip['commission'] as int? ?? 0;
-      totalEarnings += fare - commission;
-
-      final rating = trip['driver_rating'] as int?;
-      if (rating != null) {
-        totalRating += rating;
-        ratedCount++;
+      for (final trip in trips) {
+        // KupON não cobra comissão por viagem: o motorista recebe a tarifa.
+        totalEarnings += (trip['fare'] as num?)?.toInt() ?? 0;
+        final rating = (trip['driver_rating'] as num?)?.toDouble();
+        if (rating != null) {
+          totalRating += rating;
+          ratedCount++;
+        }
       }
+
+      totalTrips += trips.length;
+      if (trips.length < pageSize) break;
+      offset += pageSize;
     }
 
     return {
-      'total_trips': trips.length,
+      'total_trips': totalTrips,
       'total_earnings': totalEarnings,
       'avg_rating': ratedCount > 0 ? totalRating / ratedCount : 0.0,
     };

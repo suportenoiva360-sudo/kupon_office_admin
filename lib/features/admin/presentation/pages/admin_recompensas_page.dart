@@ -199,7 +199,12 @@ class _AdminRecompensasPageState extends State<AdminRecompensasPage> {
                 backgroundColor: AppTheme.surfaceContainerLow,
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 40),
+                  padding: EdgeInsets.fromLTRB(
+                    MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                    20,
+                    MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+                    40,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

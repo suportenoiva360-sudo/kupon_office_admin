@@ -49,11 +49,14 @@ class SosRepository {
     required double longitude,
     double? accuracy,
   }) async {
-    await _client.from('sos_alerts').update({
-      'latitude': latitude,
-      'longitude': longitude,
-      'accuracy': accuracy,
-    }).eq('id', alertId);
+    await _client
+        .from('sos_alerts')
+        .update({
+          'latitude': latitude,
+          'longitude': longitude,
+          'accuracy': accuracy,
+        })
+        .eq('id', alertId);
   }
 
   Future<void> setStatus(String alertId, String status) async {

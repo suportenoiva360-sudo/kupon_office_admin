@@ -305,12 +305,15 @@ class _AdminDriverPackagesPageState extends State<AdminDriverPackagesPage> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => Dialog(
           backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 24,
+          insetPadding: EdgeInsets.symmetric(
+            horizontal: MediaQuery.sizeOf(ctx).width < 600 ? 12 : 24,
+            vertical: 12,
           ),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
+            constraints: BoxConstraints(
+              maxWidth: 480,
+              maxHeight: MediaQuery.sizeOf(ctx).height * 0.92,
+            ),
             child: Container(
               decoration: BoxDecoration(
                 color: AppTheme.surfaceContainerLow,
@@ -326,188 +329,196 @@ class _AdminDriverPackagesPageState extends State<AdminDriverPackagesPage> {
                   ),
                 ],
               ),
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: AppTheme.primaryContainer.withValues(
-                            alpha: 0.15,
+              padding: EdgeInsets.all(
+                MediaQuery.sizeOf(context).width < 600 ? 16 : 24,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primaryContainer.withValues(
+                              alpha: 0.15,
+                            ),
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Icons.workspace_premium_rounded,
-                          color: AppTheme.primaryContainer,
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              pkg == null
-                                  ? 'Novo Pacote KupON'
-                                  : 'Editar Pacote',
-                              style: GoogleFonts.spaceGrotesk(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                color: AppTheme.onSurface,
-                              ),
-                            ),
-                            Text(
-                              pkg == null
-                                  ? 'Crie um plano de acesso para os motoristas'
-                                  : 'Atualize os parâmetros de ${pkg['name']}',
-                              style: GoogleFonts.spaceGrotesk(
-                                fontSize: 12,
-                                color: AppTheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.pop(ctx, false),
-                        icon: const Icon(
-                          Icons.close_rounded,
-                          color: AppTheme.onSurfaceVariant,
-                          size: 20,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  const Divider(height: 1, color: AppTheme.outlineVariant),
-                  const SizedBox(height: 20),
-
-                  // Campos
-                  _field(
-                    nameCtrl,
-                    'Nome do Pacote (ex: START, PLUS, PRO, MAX)',
-                    prefixIcon: Icons.badge_outlined,
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _field(
-                          priceCtrl,
-                          'Preço (Kup / Kz)',
-                          numeric: true,
-                          prefixIcon: Icons.payments_outlined,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _field(
-                          daysCtrl,
-                          'Duração (dias)',
-                          numeric: true,
-                          prefixIcon: Icons.calendar_today_outlined,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  _field(
-                    quotaCtrl,
-                    'Quota de viagens (0 = Ilimitadas)',
-                    numeric: true,
-                    prefixIcon: Icons.route_outlined,
-                  ),
-                  const SizedBox(height: 12),
-
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.surfaceContainerHigh.withValues(
-                        alpha: 0.5,
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: AppTheme.outlineVariant.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    child: SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text(
-                        'Pacote ativo (disponível para compra)',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.onSurface,
-                        ),
-                      ),
-                      value: isActive,
-                      activeThumbColor: AppTheme.primaryContainer,
-                      onChanged: (v) => setDialogState(() => isActive = v),
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            side: BorderSide(
-                              color: AppTheme.outlineVariant.withValues(
-                                alpha: 0.8,
-                              ),
-                            ),
-                            foregroundColor: AppTheme.onSurface,
-                            minimumSize: const Size(0, 48),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
+                          child: const Icon(
+                            Icons.workspace_premium_rounded,
+                            color: AppTheme.primaryContainer,
+                            size: 22,
                           ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                pkg == null
+                                    ? 'Novo Pacote KupON'
+                                    : 'Editar Pacote',
+                                style: GoogleFonts.spaceGrotesk(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppTheme.onSurface,
+                                ),
+                              ),
+                              Text(
+                                pkg == null
+                                    ? 'Crie um plano de acesso para os motoristas'
+                                    : 'Atualize os parâmetros de ${pkg['name']}',
+                                style: GoogleFonts.spaceGrotesk(
+                                  fontSize: 12,
+                                  color: AppTheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
                           onPressed: () => Navigator.pop(ctx, false),
-                          child: const Text('Cancelar'),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: AppTheme.onSurfaceVariant,
+                            size: 20,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    const Divider(height: 1, color: AppTheme.outlineVariant),
+                    const SizedBox(height: 20),
+
+                    // Campos
+                    _field(
+                      nameCtrl,
+                      'Nome do Pacote (ex: START, PLUS, PRO, MAX)',
+                      prefixIcon: Icons.badge_outlined,
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _field(
+                            priceCtrl,
+                            'Preço (Kup / Kz)',
+                            numeric: true,
+                            prefixIcon: Icons.payments_outlined,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _field(
+                            daysCtrl,
+                            'Duração (dias)',
+                            numeric: true,
+                            prefixIcon: Icons.calendar_today_outlined,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    _field(
+                      quotaCtrl,
+                      'Quota de viagens (0 = Ilimitadas)',
+                      numeric: true,
+                      prefixIcon: Icons.route_outlined,
+                    ),
+                    const SizedBox(height: 12),
+
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.surfaceContainerHigh.withValues(
+                          alpha: 0.5,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: AppTheme.outlineVariant.withValues(alpha: 0.4),
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.primaryContainer,
-                            foregroundColor: Colors.black,
-                            minimumSize: const Size(0, 48),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                      child: SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(
+                          'Pacote ativo (disponível para compra)',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.onSurface,
+                          ),
+                        ),
+                        value: isActive,
+                        activeThumbColor: AppTheme.primaryContainer,
+                        onChanged: (v) => setDialogState(() => isActive = v),
+                      ),
+                    ),
+
+                    const SizedBox(height: 24),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              side: BorderSide(
+                                color: AppTheme.outlineVariant.withValues(
+                                  alpha: 0.8,
+                                ),
+                              ),
+                              foregroundColor: AppTheme.onSurface,
+                              minimumSize: const Size(0, 48),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
-                            elevation: 0,
-                          ),
-                          onPressed: () {
-                            if (nameCtrl.text.trim().isEmpty ||
-                                int.tryParse(priceCtrl.text) == null) {
-                              _snack(
-                                'Nome e preço válidos são obrigatórios.',
-                                error: true,
-                              );
-                              return;
-                            }
-                            Navigator.pop(ctx, true);
-                          },
-                          child: Text(
-                            pkg == null ? 'Criar Pacote' : 'Salvar Alterações',
-                            style: const TextStyle(fontWeight: FontWeight.w800),
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: const Text('Cancelar'),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.primaryContainer,
+                              foregroundColor: Colors.black,
+                              minimumSize: const Size(0, 48),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              elevation: 0,
+                            ),
+                            onPressed: () {
+                              if (nameCtrl.text.trim().isEmpty ||
+                                  int.tryParse(priceCtrl.text) == null) {
+                                _snack(
+                                  'Nome e preço válidos são obrigatórios.',
+                                  error: true,
+                                );
+                                return;
+                              }
+                              Navigator.pop(ctx, true);
+                            },
+                            child: Text(
+                              pkg == null
+                                  ? 'Criar Pacote'
+                                  : 'Salvar Alterações',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

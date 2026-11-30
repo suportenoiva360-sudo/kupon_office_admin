@@ -8,10 +8,7 @@ enum ExportFormat { pdf, csv }
 class AdminExportReportDialog extends StatefulWidget {
   final DashboardReportData reportData;
 
-  const AdminExportReportDialog({
-    super.key,
-    required this.reportData,
-  });
+  const AdminExportReportDialog({super.key, required this.reportData});
 
   static Future<void> show(BuildContext context, DashboardReportData data) {
     return showDialog(
@@ -22,7 +19,8 @@ class AdminExportReportDialog extends StatefulWidget {
   }
 
   @override
-  State<AdminExportReportDialog> createState() => _AdminExportReportDialogState();
+  State<AdminExportReportDialog> createState() =>
+      _AdminExportReportDialogState();
 }
 
 class _AdminExportReportDialogState extends State<AdminExportReportDialog> {
@@ -103,7 +101,9 @@ class _AdminExportReportDialogState extends State<AdminExportReportDialog> {
                           'Gere um sumário completo de métricas operacionais e financeiras.',
                           style: GoogleFonts.spaceGrotesk(
                             fontSize: 12,
-                            color: const Color(0xFFE2BFB0).withValues(alpha: 0.7),
+                            color: const Color(
+                              0xFFE2BFB0,
+                            ).withValues(alpha: 0.7),
                           ),
                         ),
                       ],
@@ -111,7 +111,11 @@ class _AdminExportReportDialogState extends State<AdminExportReportDialog> {
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close, size: 18, color: Color(0xFF888888)),
+                    icon: const Icon(
+                      Icons.close,
+                      size: 18,
+                      color: Color(0xFF888888),
+                    ),
                     splashRadius: 18,
                   ),
                 ],
@@ -206,9 +210,14 @@ class _AdminExportReportDialogState extends State<AdminExportReportDialog> {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   OutlinedButton(
-                    onPressed: _exporting ? null : () => Navigator.of(context).pop(),
+                    onPressed: _exporting
+                        ? null
+                        : () => Navigator.of(context).pop(),
                     style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 12,
+                      ),
                       side: const BorderSide(color: Color(0xFF333333)),
                     ),
                     child: Text(
@@ -228,7 +237,10 @@ class _AdminExportReportDialogState extends State<AdminExportReportDialog> {
                       foregroundColor: Colors.black,
                       elevation: 0,
                       minimumSize: const Size(160, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 12,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -252,8 +264,8 @@ class _AdminExportReportDialogState extends State<AdminExportReportDialog> {
                       _exporting
                           ? 'A processar...'
                           : _selectedFormat == ExportFormat.pdf
-                              ? 'Gerar e Imprimir PDF'
-                              : 'Descarregar CSV',
+                          ? 'Gerar e Imprimir PDF'
+                          : 'Descarregar CSV',
                       style: GoogleFonts.spaceGrotesk(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -290,7 +302,9 @@ class _AdminExportReportDialogState extends State<AdminExportReportDialog> {
               : const Color(0xFF1B1B1B),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? AppTheme.primaryContainer : const Color(0xFF282828),
+            color: isSelected
+                ? AppTheme.primaryContainer
+                : const Color(0xFF282828),
             width: isSelected ? 1.5 : 1,
           ),
         ),
@@ -302,12 +316,17 @@ class _AdminExportReportDialogState extends State<AdminExportReportDialog> {
               children: [
                 Icon(
                   icon,
-                  color: isSelected ? AppTheme.primaryContainer : const Color(0xFFAAAAAA),
+                  color: isSelected
+                      ? AppTheme.primaryContainer
+                      : const Color(0xFFAAAAAA),
                   size: 24,
                 ),
                 if (badge != null)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: AppTheme.primaryContainer,
                       borderRadius: BorderRadius.circular(4),
@@ -329,7 +348,9 @@ class _AdminExportReportDialogState extends State<AdminExportReportDialog> {
               style: GoogleFonts.spaceGrotesk(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color: isSelected ? const Color(0xFFFFFFFF) : const Color(0xFFCCCCCC),
+                color: isSelected
+                    ? const Color(0xFFFFFFFF)
+                    : const Color(0xFFCCCCCC),
               ),
             ),
             const SizedBox(height: 4),
