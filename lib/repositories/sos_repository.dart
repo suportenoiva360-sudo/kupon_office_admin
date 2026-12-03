@@ -12,10 +12,13 @@ class SosRepository {
     String? address,
     String? phone,
   }) async {
+    final safeDriverId = (driverId != null && driverId.trim().isNotEmpty)
+        ? driverId
+        : null;
     final result = await _client
         .from('sos_alerts')
         .insert({
-          'driver_id': driverId,
+          'driver_id': safeDriverId,
           'user_id': userId,
           'latitude': latitude,
           'longitude': longitude,

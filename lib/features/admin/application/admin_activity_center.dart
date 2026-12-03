@@ -34,7 +34,11 @@ class AdminActivityItem {
     // por isso o nome e o endereço podem faltar — usamos fallbacks.
     final driver = (row['drivers'] as Map?) ?? const {};
     final user = (driver['users'] as Map?) ?? const {};
-    final name = user['name'] as String? ?? 'Motorista';
+    // SOS de passageiro não tem `driver_id`, por isso não pode ser rotulado
+    // como motorista.
+    final isDriver = row['driver_id'] != null;
+    final name =
+        user['name'] as String? ?? (isDriver ? 'Motorista' : 'Passageiro');
     final msg = (row['address'] as String? ?? '').replaceAll('\n', ' ');
     return AdminActivityItem(
       id: 'sos:${row['id']}',

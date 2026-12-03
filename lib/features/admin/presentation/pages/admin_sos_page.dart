@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kupon_office_admin/app/theme/app_theme.dart';
 import 'package:kupon_office_admin/core/widgets/kupon_loader.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:kupon_office_admin/core/widgets/app_snackbar.dart';
+import 'package:kupon_office_admin/features/admin/application/sos_alert_merge.dart';
 
 class AdminSosPage extends StatefulWidget {
   const AdminSosPage({super.key});
@@ -19,6 +20,8 @@ class _AdminSosPageState extends State<AdminSosPage> {
   List<Map<String, dynamic>> _alerts = [];
   String _searchQuery = '';
   String _statusFilter = 'all'; // 'all', 'active', 'resolved'
+  String? _loadError;
+  RealtimeChannel? _channel;
 
   @override
   void initState() {
@@ -28,39 +31,116 @@ class _AdminSosPageState extends State<AdminSosPage> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _loadError = null;
+      });
+    }
     try {
+      // Sem `!inner`: um SOS de passageiro tem `driver_id` nulo e o join
+      // interno eliminava-o da lista. Os perfis são carregados à parte.
       final data = await _db
           .from('sos_alerts')
-          .select('*, drivers!inner(id, users!inner(name, phone, photo_url))')
+          .select()
           .order('created_at', ascending: false)
           .limit(60);
-      if (mounted) {
-        setState(() {
-          _alerts = List<Map<String, dynamic>>.from(data as List);
-          _loading = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      final alerts = List<Map<String, dynamic>>.from(data as List);
+      final enriched = await _enrichAlerts(alerts);
+      if (!mounted) return;
+      setState(() {
+        _alerts = enriched;
+        _loading = false;
+      });
+    } catch (e) {
+      debugPrint('AdminSosPage._load falhou: $e');
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadError = '$e';
+      });
     }
   }
 
+  /// Carrega motoristas e utilizadores em lote e junta-os a cada alerta.
+  Future<List<Map<String, dynamic>>> _enrichAlerts(
+    List<Map<String, dynamic>> alerts,
+  ) async {
+    final driverIds = <String>{};
+    final userIds = <String>{};
+    for (final alert in alerts) {
+      _addId(driverIds, alert['driver_id']);
+      _addId(userIds, alert['user_id']);
+    }
+
+    final driversById = <String, Map<String, dynamic>>{};
+    for (final chunk in _chunks(driverIds.toList(), 100)) {
+      final rows = await _db
+          .from('drivers')
+          .select('id, user_id, category, vehicle_model, vehicle_plate')
+          .inFilter('id', chunk);
+      for (final row in rows) {
+        final map = Map<String, dynamic>.from(row as Map);
+        driversById[map['id'] as String] = map;
+        _addId(userIds, map['user_id']);
+      }
+    }
+
+    final usersById = <String, Map<String, dynamic>>{};
+    for (final chunk in _chunks(userIds.toList(), 100)) {
+      final rows = await _db
+          .from('users')
+          .select('id, name, phone, photo_url')
+          .inFilter('id', chunk);
+      for (final row in rows) {
+        final map = Map<String, dynamic>.from(row as Map);
+        usersById[map['id'] as String] = map;
+      }
+    }
+
+    return alerts.map((alert) {
+      final driver = driversById[alert['driver_id']];
+      return mergeSosAlert(
+        alert: alert,
+        driver: driver,
+        driverUser: usersById[driver?['user_id']],
+        alertUser: usersById[alert['user_id']],
+      );
+    }).toList();
+  }
+
+  static void _addId(Set<String> target, dynamic value) {
+    if (value is String && value.isNotEmpty) target.add(value);
+  }
+
+  static List<List<T>> _chunks<T>(List<T> items, int size) {
+    final result = <List<T>>[];
+    for (var i = 0; i < items.length; i += size) {
+      result.add(items.sublist(i, (i + size).clamp(0, items.length)));
+    }
+    return result;
+  }
+
   void _subscribeRealtime() {
-    _db
-        .channel('sos_admin')
+    _channel = _db
+        .channel('sos_admin_${DateTime.now().microsecondsSinceEpoch}')
         .onPostgresChanges(
           event: PostgresChangeEvent.all,
           schema: 'public',
           table: 'sos_alerts',
-          callback: (_) => _load(),
+          callback: (_) {
+            if (mounted) _load();
+          },
         )
         .subscribe();
   }
 
   @override
   void dispose() {
-    _db.removeAllChannels();
+    // Remove apenas o canal desta página. `removeAllChannels()` desligava
+    // também o realtime do dashboard e do centro de atividade.
+    final channel = _channel;
+    if (channel != null) _db.removeChannel(channel);
     super.dispose();
   }
 
@@ -68,10 +148,9 @@ class _AdminSosPageState extends State<AdminSosPage> {
     var list = _alerts;
     if (_searchQuery.isNotEmpty) {
       list = list.where((a) {
-        final driver = a['drivers'] as Map<String, dynamic>? ?? {};
-        final user = driver['users'] as Map<String, dynamic>? ?? {};
-        final name = (user['name'] as String? ?? '').toLowerCase();
-        final phone = (user['phone'] as String? ?? '').toLowerCase();
+        final person = a['person'] as SosAlertPerson?;
+        final name = (person?.name ?? '').toLowerCase();
+        final phone = (person?.phone ?? '').toLowerCase();
         final address = (a['address'] as String? ?? '').toLowerCase();
         return name.contains(_searchQuery) ||
             phone.contains(_searchQuery) ||
@@ -126,6 +205,8 @@ class _AdminSosPageState extends State<AdminSosPage> {
               ),
               if (_loading)
                 const SliverFillRemaining(child: Center(child: KuponLoader()))
+              else if (_loadError != null)
+                SliverFillRemaining(hasScrollBody: false, child: _errorState())
               else if (_filteredAlerts.isEmpty)
                 SliverFillRemaining(hasScrollBody: false, child: _emptyState())
               else
@@ -525,12 +606,11 @@ class _AdminSosPageState extends State<AdminSosPage> {
   }
 
   Widget _buildAlertCard(Map<String, dynamic> alert) {
-    final driver = alert['drivers'] as Map<String, dynamic>? ?? {};
-    final user = driver['users'] as Map<String, dynamic>? ?? {};
-    final name = user['name'] as String? ?? 'Motorista';
-    final phone =
-        user['phone'] as String? ?? (alert['phone'] as String? ?? '–');
-    final photo = user['photo_url'] as String?;
+    final person = alert['person'] as SosAlertPerson?;
+    final name = person?.name ?? 'Passageiro';
+    final phone = person?.phone ?? (alert['phone'] as String? ?? '–');
+    final photo = person?.photoUrl;
+    final isDriverSos = person?.isDriver ?? false;
     final lat = (alert['latitude'] ?? alert['lat']) as num?;
     final lng = (alert['longitude'] ?? alert['lng']) as num?;
     final status = alert['status'] as String? ?? 'active';
@@ -589,6 +669,7 @@ class _AdminSosPageState extends State<AdminSosPage> {
                     ),
                     const SizedBox(height: 3),
                     Text(
+                      '${isDriverSos ? 'Motorista' : 'Passageiro'} · '
                       'Acionado em $date • Telefone: $phone',
                       style: GoogleFonts.spaceGrotesk(
                         fontSize: 11.5,
@@ -837,6 +918,7 @@ class _AdminSosPageState extends State<AdminSosPage> {
   }
 
   Widget _emptyState() {
+    final filtered = _alerts.isNotEmpty;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -849,15 +931,20 @@ class _AdminSosPageState extends State<AdminSosPage> {
                 color: const Color(0xFF4CAF88).withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
-                Icons.verified_user_rounded,
+              child: Icon(
+                filtered
+                    ? Icons.filter_alt_off_rounded
+                    : Icons.verified_user_rounded,
                 size: 48,
-                color: Color(0xFF4CAF88),
+                color: const Color(0xFF4CAF88),
               ),
             ),
             const SizedBox(height: 18),
             Text(
-              'Nenhum alerta SOS ativo',
+              filtered
+                  ? 'Nenhum alerta corresponde aos filtros'
+                  : 'Nenhum alerta SOS ativo',
+              textAlign: TextAlign.center,
               style: GoogleFonts.spaceGrotesk(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
@@ -866,10 +953,100 @@ class _AdminSosPageState extends State<AdminSosPage> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Todos os motoristas e viagens estão em segurança.',
+              filtered
+                  ? 'Ajusta a pesquisa ou o filtro de estado.'
+                  : 'Todos os motoristas e viagens estão em segurança.',
+              textAlign: TextAlign.center,
               style: GoogleFonts.spaceGrotesk(
                 fontSize: 12.5,
                 color: const Color(0xFFE2BFB0).withValues(alpha: 0.6),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _errorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                color: const Color(0xFFCF6679).withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.cloud_off_rounded,
+                size: 48,
+                color: Color(0xFFCF6679),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              'Falha ao carregar alertas',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.spaceGrotesk(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: const Color(0xFFE5E2E1),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Verifica a ligação e tenta novamente.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.spaceGrotesk(
+                fontSize: 12.5,
+                color: const Color(0xFFE2BFB0).withValues(alpha: 0.6),
+              ),
+            ),
+            if (_loadError != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: AppTheme.outlineVariant.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Text(
+                  _loadError!,
+                  textAlign: TextAlign.center,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.spaceGrotesk(
+                    fontSize: 10.5,
+                    color: const Color(0xFFE2BFB0).withValues(alpha: 0.55),
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 18),
+            OutlinedButton.icon(
+              onPressed: _load,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Tentar novamente'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFFE5E2E1),
+                side: const BorderSide(color: Color(0xFF3A3A3A)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
             ),
           ],
