@@ -1,44 +1,53 @@
-import 'dart:html' as html;
+import 'dart:js_interop';
 
-/// Notificações do sistema no navegador (Notification API de `dart:html`).
+import 'package:web/web.dart' as web;
+
+/// Notificações do sistema no navegador através da Notifications API.
 ///
 /// O painel Web do Admin (Vercel) fica atrás desta camada:
 ///   • Permissão pedida no arranque do shell (com fallback ao botão no menu).
-///   • Quando a tab está escondida (`document.hidden`), cada evento novo é
-///     espelhado como notificação nativa do browser — aparece mesmo com o
-///     painel em segundo plano, igual a uma notificação de telemóvel.
+///   • Quando a tab está escondida, cada evento novo é espelhado como
+///     notificação nativa do browser — aparece mesmo com o painel em segundo plano.
 class AdminSystemNotifications {
-  static bool get isSupported => html.Notification.supported;
+  static bool get isSupported {
+    try {
+      web.Notification.permission;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// Estado da permissão: 'granted' | 'denied' | 'default'.
   static String get permissionStatus {
     if (!isSupported) return 'unsupported';
-    return html.Notification.permission ?? 'default';
+    return web.Notification.permission;
   }
 
   /// Pede permissão ao utilizador (idempotente). Retorna true só se granted.
   static Future<bool> ensurePermission() async {
     if (!isSupported) return false;
     try {
-      if (html.Notification.permission == 'granted') return true;
-      if (html.Notification.permission == 'denied') return false;
-      final result = await html.Notification.requestPermission();
-      return result == 'granted';
+      if (web.Notification.permission == 'granted') return true;
+      if (web.Notification.permission == 'denied') return false;
+      final result = await web.Notification.requestPermission().toDart;
+      return result.toDart == 'granted';
     } catch (_) {
       return false;
     }
   }
 
-  /// Mostra uma notificação nativa. `tag` agrupa duplicados (eventos com o
-  /// mesmo id substituem notificações antigas em vez de acumular).
+  /// Mostra uma notificação nativa. `tag` agrupa duplicados.
   static void show({required String title, required String body, String? tag}) {
-    if (!isSupported || html.Notification.permission != 'granted') return;
+    if (!isSupported || web.Notification.permission != 'granted') return;
     try {
-      html.Notification(
+      web.Notification(
         title,
-        body: body.isEmpty ? null : body,
-        tag: tag,
-        icon: 'favicon.png',
+        web.NotificationOptions(
+          body: body,
+          tag: tag ?? '',
+          icon: 'favicon.png',
+        ),
       );
     } catch (_) {
       // Alguns browsers lançam se a página não estiver "desperta"; ignora.
