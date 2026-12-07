@@ -117,6 +117,12 @@ class _AdminShellState extends State<AdminShell> {
       selectedIcon: Icons.system_update_alt_rounded,
       label: 'Versões e Actualizações',
     ),
+    _NavDestination(
+      branchIndex: 15,
+      icon: Icons.receipt_long_outlined,
+      selectedIcon: Icons.receipt_long_rounded,
+      label: 'Registo de Eventos',
+    ),
   ];
 
   @override

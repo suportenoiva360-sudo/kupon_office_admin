@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kupon_office_admin/app/theme/app_theme.dart';
@@ -103,8 +105,10 @@ class _AdminSuportePageState extends State<AdminSuportePage>
         final subject = (t['subject'] as String? ?? '').toLowerCase();
         final description = (t['description'] as String? ?? '').toLowerCase();
         final id = (t['id'] as String? ?? '').toLowerCase();
+        final diagnosticCode = (t['diagnostic_code'] as String? ?? '').toLowerCase();
 
-        return name.contains(_searchQuery) ||
+        return diagnosticCode.contains(_searchQuery) ||
+            name.contains(_searchQuery) ||
             phone.contains(_searchQuery) ||
             subject.contains(_searchQuery) ||
             description.contains(_searchQuery) ||
@@ -739,6 +743,18 @@ class _AdminSuportePageState extends State<AdminSuportePage>
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
+                  if ((ticket['diagnostic_code'] as String?)?.isNotEmpty == true) ...[
+                    const SizedBox(height: 7),
+                    Text(
+                      'Diagnóstico: ${ticket['diagnostic_code']}',
+                      style: GoogleFonts.spaceGrotesk(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: .4,
+                        color: AppTheme.primaryContainer,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   Row(
                     children: [
@@ -1076,6 +1092,73 @@ class _AdminSuportePageState extends State<AdminSuportePage>
                       ],
                     ),
                   ),
+                  if ((ticket['diagnostic_code'] as String?)?.isNotEmpty == true) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryContainer.withValues(alpha: .08),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: AppTheme.primaryContainer.withValues(alpha: .25),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.bug_report_outlined,
+                            color: AppTheme.primaryContainer,
+                            size: 19,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'CÓDIGO DE DIAGNÓSTICO',
+                                  style: GoogleFonts.spaceGrotesk(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: .8,
+                                    color: AppTheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                SelectableText(
+                                  ticket['diagnostic_code'].toString(),
+                                  style: GoogleFonts.spaceGrotesk(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.2,
+                                    color: AppTheme.primaryContainer,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Copiar código',
+                            onPressed: () => Clipboard.setData(
+                              ClipboardData(text: ticket['diagnostic_code'].toString()),
+                            ),
+                            icon: const Icon(
+                              Icons.copy_rounded,
+                              size: 17,
+                              color: AppTheme.primaryContainer,
+                            ),
+                          ),
+                          FilledButton.tonal(
+                            onPressed: () => context.go(
+                              '/eventos?q=${Uri.encodeQueryComponent(ticket['diagnostic_code'].toString())}',
+                            ),
+                            child: const Text('Ver eventos'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 24),
                   Row(
                     children: [

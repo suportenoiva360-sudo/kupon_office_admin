@@ -21,6 +21,7 @@ import 'package:kupon_office_admin/features/admin/presentation/pages/admin_cance
 import 'package:kupon_office_admin/features/admin/presentation/pages/admin_face_reviews_page.dart';
 import 'package:kupon_office_admin/features/admin/presentation/pages/admin_trips_page.dart';
 import 'package:kupon_office_admin/features/admin/presentation/pages/admin_app_releases_page.dart';
+import 'package:kupon_office_admin/features/admin/presentation/pages/admin_event_logs_page.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -220,6 +221,18 @@ final GoRouter appRouter = GoRouter(
               path: '/versoes',
               pageBuilder: (context, state) =>
                   const NoTransitionPage(child: AdminAppReleasesPage()),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/eventos',
+              pageBuilder: (context, state) => NoTransitionPage(
+                child: AdminEventLogsPage(
+                  initialQuery: state.uri.queryParameters['q'] ?? '',
+                ),
+              ),
             ),
           ],
         ),

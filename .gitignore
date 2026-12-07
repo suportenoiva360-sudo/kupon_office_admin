@@ -42,6 +42,9 @@ app.*.map.json
 # Environment / secrets
 .env
 
+# Supabase — nothing from here goes to GitHub
+/supabase/
+
 # Logs
 *.log
 
