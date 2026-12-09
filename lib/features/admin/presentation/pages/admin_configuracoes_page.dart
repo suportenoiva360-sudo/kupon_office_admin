@@ -32,6 +32,8 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
   // Segurança — verificação facial diária (kupon_settings).
   bool _faceVerificationEnabled = false;
   final TextEditingController _faceMaxAttemptsCtrl = TextEditingController();
+  // Autenticação — OTP por SMS (kupon_settings.otp_enabled).
+  bool _otpEnabled = true;
   // Segurança — limite de velocidade e autorização (kupon_settings).
   final TextEditingController _speedLimitCtrl = TextEditingController();
   final TextEditingController _speedToleranceCtrl = TextEditingController();
@@ -217,8 +219,10 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
               'speed_alert_tolerance_kmh',
               'speed_alert_min_seconds',
               'speed_event_close_seconds',
+              'otp_enabled',
             ]);
         var faceEnabled = false;
+        var otpEnabled = true;
         var faceAttempts = '3';
         var speedLimit = '60';
         var speedTolerance = '5';
@@ -241,10 +245,15 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
               if (txt.isNotEmpty) speedAlert = txt;
             case 'speed_event_close_seconds':
               if (txt.isNotEmpty) speedClose = txt;
+            case 'otp_enabled':
+              otpEnabled = value is bool
+                  ? value
+                  : txt.toLowerCase() != 'false';
           }
         }
         setState(() {
           _faceVerificationEnabled = faceEnabled;
+          _otpEnabled = otpEnabled;
           _faceMaxAttemptsCtrl.text = faceAttempts;
           _speedLimitCtrl.text = speedLimit;
           _speedToleranceCtrl.text = speedTolerance;
@@ -253,6 +262,7 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
         });
       } catch (_) {
         _faceVerificationEnabled = false;
+        _otpEnabled = true;
         _faceMaxAttemptsCtrl.text = '3';
         _speedLimitCtrl.text = '60';
         _speedToleranceCtrl.text = '5';
@@ -505,6 +515,15 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
       }, onConflict: 'key').select();
       if ((faceRows as List).isEmpty) {
         failure.add('verificação facial (0 linhas)');
+      }
+
+      // Autenticação — OTP por SMS (ativar/desativar).
+      final otpRows = await _db.from('kupon_settings').upsert({
+        'key': 'otp_enabled',
+        'value': _otpEnabled,
+      }, onConflict: 'key').select();
+      if ((otpRows as List).isEmpty) {
+        failure.add('verificação por SMS/OTP (0 linhas)');
       }
       final faceAttempts = int.tryParse(_faceMaxAttemptsCtrl.text.trim());
       if (faceAttempts == null || faceAttempts < 1 || faceAttempts > 10) {
@@ -817,6 +836,14 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
                       _buildFaceVerificationCard(),
                       const SizedBox(height: 16),
                       _buildSpeedLimitCard(),
+                      const SizedBox(height: 32),
+                      _buildSectionHeader(
+                        'Verificação por SMS (OTP)',
+                        'Exigir confirmação do telefone por código SMS no cadastro, no login e no registo do motorista. Desligar permite entrar sem OTP; o login por telefone fica indisponível (use email e senha). Configuração otp_enabled.',
+                        Icons.sms_rounded,
+                      ),
+                      const SizedBox(height: 14),
+                      _buildOtpCard(),
                       const SizedBox(height: 32),
                       _buildSectionHeader(
                         'Regras de Cancelamento',
@@ -1339,6 +1366,106 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
               fontSize: 10.5,
               color: AppTheme.onSurfaceVariant.withValues(alpha: 0.75),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Autenticação — OTP por SMS (ativar/desativar).
+  Widget _buildOtpCard() {
+    final enabled = _otpEnabled;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.surfaceContainerHighest),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppTheme.primaryContainer.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.sms_rounded,
+              color: AppTheme.primaryContainer,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'CONFIRMAÇÃO DO TELEFONE POR SMS',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                    color: AppTheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  enabled
+                      ? 'Ativa — o utilizador confirma o telefone por código SMS antes de entrar.'
+                      : 'Desligada — cadastro e login avançam sem código SMS. O login por telefone fica indisponível; use email e senha.',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.35,
+                    color: AppTheme.onSurfaceVariant,
+                  ),
+                ),
+                if (!enabled) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF5C842).withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: const Color(0xFFF5C842).withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.warning_amber_rounded,
+                          size: 16,
+                          color: Color(0xFFF5C842),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Telefones deixam de ser confirmados. Só desligue se a entrega de SMS estiver em baixo.',
+                            style: TextStyle(
+                              fontSize: 11,
+                              height: 1.35,
+                              color: AppTheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Switch(
+            value: enabled,
+            activeThumbColor: AppTheme.primaryContainer,
+            activeTrackColor: AppTheme.primaryContainer.withValues(alpha: 0.35),
+            onChanged: (value) => setState(() => _otpEnabled = value),
           ),
         ],
       ),
