@@ -22,6 +22,12 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
   final _fares = <String, Map<String, TextEditingController>>{};
   // Recompensa por convite (kupon_settings.referral_reward_amount, Kz).
   final TextEditingController _referralRewardCtrl = TextEditingController();
+  final TextEditingController _walletDiscountPercentCtrl =
+      TextEditingController(text: '0');
+  final TextEditingController _subscriptionDiscountPercentCtrl =
+      TextEditingController(text: '0');
+  bool _walletDiscountEnabled = false;
+  bool _subscriptionDiscountEnabled = false;
   // 2.4 — aviso sonoro de fim de viagem (kupon_settings).
   final TextEditingController _rideEndAnnounceCtrl = TextEditingController();
   final TextEditingController _rideEndRadiusCtrl = TextEditingController();
@@ -97,6 +103,8 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
       ctrl.dispose();
     }
     _referralRewardCtrl.dispose();
+    _walletDiscountPercentCtrl.dispose();
+    _subscriptionDiscountPercentCtrl.dispose();
     _rideEndAnnounceCtrl.dispose();
     _rideEndRadiusCtrl.dispose();
     _chainRadiusCtrl.dispose();
@@ -144,6 +152,41 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
         }
       } catch (_) {
         _referralRewardCtrl.text = '500';
+      }
+
+      // Descontos percentuais aplicados apenas a viagens pagas pela carteira.
+      try {
+        final discountRows = await _db
+            .from('kupon_settings')
+            .select('key, value')
+            .inFilter('key', [
+              'wallet_discount_enabled',
+              'wallet_discount_percent',
+              'subscription_discount_enabled',
+              'subscription_discount_percent',
+            ]);
+        for (final row in (discountRows as List)) {
+          final key = row['key'] as String?;
+          final value = row['value'];
+          final txt = value == null ? '' : '$value'.trim();
+          switch (key) {
+            case 'wallet_discount_enabled':
+              _walletDiscountEnabled =
+                  value == true || txt.toLowerCase() == 'true';
+            case 'wallet_discount_percent':
+              _walletDiscountPercentCtrl.text = txt.isEmpty ? '0' : txt;
+            case 'subscription_discount_enabled':
+              _subscriptionDiscountEnabled =
+                  value == true || txt.toLowerCase() == 'true';
+            case 'subscription_discount_percent':
+              _subscriptionDiscountPercentCtrl.text = txt.isEmpty ? '0' : txt;
+          }
+        }
+      } catch (_) {
+        _walletDiscountEnabled = false;
+        _subscriptionDiscountEnabled = false;
+        _walletDiscountPercentCtrl.text = '0';
+        _subscriptionDiscountPercentCtrl.text = '0';
       }
 
       // 2.4 — aviso sonoro de fim de viagem.
@@ -246,9 +289,7 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
             case 'speed_event_close_seconds':
               if (txt.isNotEmpty) speedClose = txt;
             case 'otp_enabled':
-              otpEnabled = value is bool
-                  ? value
-                  : txt.toLowerCase() != 'false';
+              otpEnabled = value is bool ? value : txt.toLowerCase() != 'false';
           }
         }
         setState(() {
@@ -431,6 +472,31 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
       };
     }
 
+    final walletPercent = double.tryParse(
+      _walletDiscountPercentCtrl.text.trim().replaceAll(',', '.'),
+    );
+    final subscriptionPercent = double.tryParse(
+      _subscriptionDiscountPercentCtrl.text.trim().replaceAll(',', '.'),
+    );
+    if (walletPercent == null ||
+        subscriptionPercent == null ||
+        !walletPercent.isFinite ||
+        !subscriptionPercent.isFinite ||
+        walletPercent < 0 ||
+        walletPercent > 100 ||
+        subscriptionPercent < 0 ||
+        subscriptionPercent > 100 ||
+        (_subscriptionDiscountEnabled &&
+            subscriptionPercent <= walletPercent)) {
+      showAdminSnackBar(
+        context,
+        message:
+            'Defina percentagens entre 0 e 100. A percentagem da assinatura deve ser superior à da carteira.',
+        type: AdminSnackType.error,
+      );
+      return;
+    }
+
     setState(() => _saving = true);
     try {
       // PATCH sem linhas devolve "sucesso" — se o RLS bloquear a escrita o
@@ -456,6 +522,24 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
             'tarifa de $cat (0 linhas — sessão sem permissão admin?)',
           );
         }
+      }
+
+      // Benefícios de pagamento: percentagens configuráveis, sem desconto em dinheiro/Mobile Money.
+      for (final setting in <Map<String, dynamic>>[
+        {'key': 'wallet_discount_enabled', 'value': _walletDiscountEnabled},
+        {'key': 'wallet_discount_percent', 'value': walletPercent},
+        {
+          'key': 'subscription_discount_enabled',
+          'value': _subscriptionDiscountEnabled,
+        },
+        {'key': 'subscription_discount_percent', 'value': subscriptionPercent},
+      ]) {
+        final rows = await _db
+            .from('kupon_settings')
+            .upsert(setting, onConflict: 'key')
+            .select();
+        if ((rows as List).isEmpty)
+          failure.add('descontos de pagamento: ${setting['key']} (0 linhas)');
       }
 
       // Recompensa por convite (configurável — 1.3/3.1).
@@ -812,6 +896,14 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
                       _buildReferralRewardCard(),
                       const SizedBox(height: 32),
                       _buildSectionHeader(
+                        'Descontos de Pagamento',
+                        'A carteira tem um desconto percentual; clientes com assinatura activa recebem a percentagem superior. Dinheiro, Mobile Money e cotas mantêm a tarifa normal.',
+                        Icons.percent_rounded,
+                      ),
+                      const SizedBox(height: 14),
+                      _buildRideDiscountsCard(),
+                      const SizedBox(height: 32),
+                      _buildSectionHeader(
                         'Aviso de Fim de Viagem',
                         'Mensagem falada (voz do telemóvel) ao motorista quando falta ~600 m; 1× por viagem (configuração ride_end_announcement / ride_end_announce_distance_m).',
                         Icons.record_voice_over_rounded,
@@ -931,6 +1023,99 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
                 ),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRideDiscountsCard() {
+    Widget discountRow({
+      required String title,
+      required String subtitle,
+      required bool enabled,
+      required ValueChanged<bool> onChanged,
+      required TextEditingController controller,
+    }) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: enabled,
+              activeThumbColor: AppTheme.primaryContainer,
+              title: Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
+              subtitle: Text(
+                subtitle,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: AppTheme.onSurfaceVariant,
+                ),
+              ),
+              onChanged: onChanged,
+            ),
+            SizedBox(
+              width: 150,
+              child: TextField(
+                controller: controller,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: 'Desconto (%)',
+                  suffixText: '%',
+                  isDense: true,
+                  filled: true,
+                  fillColor: AppTheme.surface,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.surfaceContainerHighest),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          discountRow(
+            title: 'Carteira KupON',
+            subtitle:
+                'Desconto para clientes sem assinatura activa que pagam com créditos.',
+            enabled: _walletDiscountEnabled,
+            onChanged: (v) => setState(() => _walletDiscountEnabled = v),
+            controller: _walletDiscountPercentCtrl,
+          ),
+          const Divider(),
+          discountRow(
+            title: 'Assinatura KupON+',
+            subtitle:
+                'Substitui o desconto normal da carteira e deve ser superior.',
+            enabled: _subscriptionDiscountEnabled,
+            onChanged: (v) => setState(() => _subscriptionDiscountEnabled = v),
+            controller: _subscriptionDiscountPercentCtrl,
+          ),
+          Text(
+            'O desconto é calculado sobre a tarifa após cupões promocionais. A assinatura por cotas continua independente.',
+            style: TextStyle(fontSize: 11, color: AppTheme.onSurfaceVariant),
           ),
         ],
       ),
