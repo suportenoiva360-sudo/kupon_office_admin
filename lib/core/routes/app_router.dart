@@ -22,6 +22,7 @@ import 'package:kupon_office_admin/features/admin/presentation/pages/admin_face_
 import 'package:kupon_office_admin/features/admin/presentation/pages/admin_trips_page.dart';
 import 'package:kupon_office_admin/features/admin/presentation/pages/admin_app_releases_page.dart';
 import 'package:kupon_office_admin/features/admin/presentation/pages/admin_event_logs_page.dart';
+import 'package:kupon_office_admin/features/admin/presentation/pages/admin_contracts_page.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -233,6 +234,15 @@ final GoRouter appRouter = GoRouter(
                   initialQuery: state.uri.queryParameters['q'] ?? '',
                 ),
               ),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/contratos',
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: AdminContractsPage()),
             ),
           ],
         ),

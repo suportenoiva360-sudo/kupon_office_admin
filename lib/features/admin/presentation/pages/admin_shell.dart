@@ -123,6 +123,12 @@ class _AdminShellState extends State<AdminShell> {
       selectedIcon: Icons.receipt_long_rounded,
       label: 'Registo de Eventos',
     ),
+    _NavDestination(
+      branchIndex: 16,
+      icon: Icons.route_outlined,
+      selectedIcon: Icons.route_rounded,
+      label: 'Contratos de Rota',
+    ),
   ];
 
   @override
