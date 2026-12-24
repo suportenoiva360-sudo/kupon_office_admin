@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:csv/csv.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
@@ -84,6 +83,9 @@ class DashboardExportService {
     final pdf = pw.Document(
       title: 'Relatório Executivo KupON',
       author: 'KupON Admin',
+      subject: 'Relatório Operacional e Financeiro - ${data.periodName}',
+      keywords: 'KupON, Angola, Kz, Relatório, KPIs, Motoristas, Corridas',
+      creator: 'KupON Office Admin',
     );
 
     pw.Font fontRegular;
@@ -97,13 +99,14 @@ class DashboardExportService {
       fontBold = pw.Font.helveticaBold();
     }
 
+    // Tema executivo claro (ideal para leitura e impressão sem gasto excessivo de tinta)
     final primaryOrange = PdfColor.fromInt(0xFFFF6B00);
-    final darkBg = PdfColor.fromInt(0xFF131313);
-    final cardBg = PdfColor.fromInt(0xFF1F1F1F);
-    final textWhite = PdfColor.fromInt(0xFFFFFFFF);
-    final textMuted = PdfColor.fromInt(0xFFA0A0A0);
-    final tableBorder = PdfColor.fromInt(0xFF2E2E2E);
-    final lightGrey = PdfColor.fromInt(0xFF282828);
+    final darkBg = PdfColor.fromInt(0xFFF8F9FA);
+    final cardBg = PdfColor.fromInt(0xFFFFFFFF);
+    final textWhite = PdfColor.fromInt(0xFF111827);
+    final textMuted = PdfColor.fromInt(0xFF4B5563);
+    final tableBorder = PdfColor.fromInt(0xFFD1D5DB);
+    final lightGrey = PdfColor.fromInt(0xFFF3F4F6);
 
     pdf.addPage(
       pw.MultiPage(
@@ -707,8 +710,34 @@ class DashboardExportService {
         }
       }
 
-      final csvString = csv.encode(rows);
-      final bytes = Uint8List.fromList(utf8.encode(csvString));
+      // Sanitização contra CSV injection e formatação RFC 4180 com BOM UTF-8 para Excel
+      final sanitizedRows = rows.map((row) {
+        return row.map((cell) {
+          if (cell == null) return '';
+          var s = cell.toString();
+          if (s.startsWith('=') || s.startsWith('+') || s.startsWith('-') || s.startsWith('@')) {
+            s = "'$s";
+          }
+          return s;
+        }).toList();
+      }).toList();
+
+      final csvString = sanitizedRows
+          .map(
+            (row) => row.map((cell) {
+              final value = cell.toString();
+              final needsQuotes =
+                  value.contains(';') ||
+                  value.contains('"') ||
+                  value.contains('\n') ||
+                  value.contains('\r');
+              final escaped = value.replaceAll('"', '""');
+              return needsQuotes ? '"$escaped"' : escaped;
+            }).join(';'),
+          )
+          .join('\r\n');
+      final bom = [0xEF, 0xBB, 0xBF];
+      final bytes = Uint8List.fromList([...bom, ...utf8.encode(csvString)]);
       final filename =
           'relatorio_kupon_${_fileDateFormat.format(data.generatedAt)}.csv';
 
