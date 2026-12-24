@@ -282,6 +282,9 @@ class _PaymentRequestsSectionState extends State<PaymentRequestsSection> {
                       ? const Color(0xFF0E5C46)
                       : const Color(0xFF3A3A3A),
                   foregroundColor: Colors.white,
+                  // Row sem largura máxima: mínimo finito para o tema do
+                  // FilledButton (largura infinita) não rebentar.
+                  minimumSize: const Size(0, 48),
                 ),
                 icon: const Icon(Icons.check_rounded, size: 18),
                 label: const Text('Aprovar'),

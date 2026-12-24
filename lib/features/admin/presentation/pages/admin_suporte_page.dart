@@ -3,10 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kupon_office_admin/app/theme/app_theme.dart';
-import 'package:kupon_office_admin/core/widgets/kupon_loader.dart';
+import 'package:kupon_office_admin/app/widgets/kupon_loader.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kupon_office_admin/core/widgets/app_snackbar.dart';
 
+import 'package:kupon_office_admin/app/widgets/admin_entrance.dart';
 class AdminSuportePage extends StatefulWidget {
   const AdminSuportePage({super.key});
 
@@ -105,7 +106,8 @@ class _AdminSuportePageState extends State<AdminSuportePage>
         final subject = (t['subject'] as String? ?? '').toLowerCase();
         final description = (t['description'] as String? ?? '').toLowerCase();
         final id = (t['id'] as String? ?? '').toLowerCase();
-        final diagnosticCode = (t['diagnostic_code'] as String? ?? '').toLowerCase();
+        final diagnosticCode = (t['diagnostic_code'] as String? ?? '')
+            .toLowerCase();
 
         return diagnosticCode.contains(_searchQuery) ||
             name.contains(_searchQuery) ||
@@ -154,7 +156,11 @@ class _AdminSuportePageState extends State<AdminSuportePage>
 
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      body: SafeArea(
+      body: AdminEntrance(
+        key: ValueKey('admin_suporte_page_entrance'),
+        duration: const Duration(milliseconds: 320),
+        offsetY: 12,
+        child: SafeArea(
         child: NestedScrollView(
           headerSliverBuilder: (context, _) => [
             SliverToBoxAdapter(
@@ -241,6 +247,7 @@ class _AdminSuportePageState extends State<AdminSuportePage>
                   children: List.generate(3, (_) => _buildList()),
                 ),
         ),
+      ),
       ),
     );
   }
@@ -743,7 +750,8 @@ class _AdminSuportePageState extends State<AdminSuportePage>
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
-                  if ((ticket['diagnostic_code'] as String?)?.isNotEmpty == true) ...[
+                  if ((ticket['diagnostic_code'] as String?)?.isNotEmpty ==
+                      true) ...[
                     const SizedBox(height: 7),
                     Text(
                       'Diagnóstico: ${ticket['diagnostic_code']}',
@@ -1092,7 +1100,8 @@ class _AdminSuportePageState extends State<AdminSuportePage>
                       ],
                     ),
                   ),
-                  if ((ticket['diagnostic_code'] as String?)?.isNotEmpty == true) ...[
+                  if ((ticket['diagnostic_code'] as String?)?.isNotEmpty ==
+                      true) ...[
                     const SizedBox(height: 16),
                     Container(
                       width: double.infinity,
@@ -1101,7 +1110,9 @@ class _AdminSuportePageState extends State<AdminSuportePage>
                         color: AppTheme.primaryContainer.withValues(alpha: .08),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: AppTheme.primaryContainer.withValues(alpha: .25),
+                          color: AppTheme.primaryContainer.withValues(
+                            alpha: .25,
+                          ),
                         ),
                       ),
                       child: Row(
@@ -1141,7 +1152,9 @@ class _AdminSuportePageState extends State<AdminSuportePage>
                           IconButton(
                             tooltip: 'Copiar código',
                             onPressed: () => Clipboard.setData(
-                              ClipboardData(text: ticket['diagnostic_code'].toString()),
+                              ClipboardData(
+                                text: ticket['diagnostic_code'].toString(),
+                              ),
                             ),
                             icon: const Icon(
                               Icons.copy_rounded,
@@ -1150,6 +1163,11 @@ class _AdminSuportePageState extends State<AdminSuportePage>
                             ),
                           ),
                           FilledButton.tonal(
+                            // Row sem largura máxima: mínimo finito para o tema
+                            // do FilledButton (largura infinita) não rebentar.
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 40),
+                            ),
                             onPressed: () => context.go(
                               '/eventos?q=${Uri.encodeQueryComponent(ticket['diagnostic_code'].toString())}',
                             ),

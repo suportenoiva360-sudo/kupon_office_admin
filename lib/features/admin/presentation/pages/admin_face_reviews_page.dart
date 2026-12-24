@@ -2,10 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kupon_office_admin/app/theme/app_theme.dart';
 import 'package:kupon_office_admin/core/widgets/app_snackbar.dart';
-import 'package:kupon_office_admin/core/widgets/kupon_loader.dart';
+import 'package:kupon_office_admin/app/widgets/kupon_loader.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:kupon_office_admin/app/widgets/admin_entrance.dart';
 /// Revisão de verificações faciais [fase 3]: lista as selfies submetidas pelos
 /// motoristas, mostra a imagem por URL assinada (o bucket é privado) e permite
 /// aprovar, rejeitar ou bloquear através da RPC `review_face_check`.
@@ -453,7 +454,11 @@ class _AdminFaceReviewsPageState extends State<AdminFaceReviewsPage> {
     final tail = rows.isEmpty ? 1 : rows.length;
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      body: RefreshIndicator(
+      body: AdminEntrance(
+        key: ValueKey('admin_face_reviews_page_entrance'),
+        duration: const Duration(milliseconds: 320),
+        offsetY: 12,
+        child: RefreshIndicator(
         onRefresh: _load,
         color: AppTheme.primaryContainer,
         child: ListView.builder(
@@ -486,6 +491,7 @@ class _AdminFaceReviewsPageState extends State<AdminFaceReviewsPage> {
             );
           },
         ),
+      ),
       ),
     );
   }

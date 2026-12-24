@@ -31,6 +31,25 @@ class DailyPoint {
   });
 }
 
+/// Resumo de pagamentos efectivamente recebidos nos contratos de rota.
+class ContractRevenueSummary {
+  final int grossPaid;
+  final int refunds;
+  final int netReceived;
+  final int platformFees;
+  final int driverNet;
+  final int paidEnrollments;
+
+  const ContractRevenueSummary({
+    this.grossPaid = 0,
+    this.refunds = 0,
+    this.netReceived = 0,
+    this.platformFees = 0,
+    this.driverNet = 0,
+    this.paidEnrollments = 0,
+  });
+}
+
 /// Alerta apresentado na secção "Alertas Recentes".
 class DashAlert {
   final String kind;
@@ -88,6 +107,7 @@ class DashboardSnapshot {
   final int activeSubscribers;
   final int newSubscribers;
   final int activePackages;
+  final ContractRevenueSummary contractRevenue;
 
   const DashboardSnapshot({
     required this.revenue30d,
@@ -113,6 +133,7 @@ class DashboardSnapshot {
     this.activeSubscribers = 0,
     this.newSubscribers = 0,
     this.activePackages = 0,
+    this.contractRevenue = const ContractRevenueSummary(),
     this.hadFailures = false,
   });
 }
@@ -174,9 +195,14 @@ class DashboardRepository {
         () => _revenue.summary(start: rangeStart, end: rangeEnd),
         null,
       ),
+      safe(
+        () => getContractRevenue(start: rangeStart, end: rangeEnd),
+        const ContractRevenueSummary(),
+      ),
     ]);
 
     final revenue = results[14] as RevenueSummary?;
+    final contractRevenue = results[15] as ContractRevenueSummary;
 
     return DashboardSnapshot(
       revenue30d: results[0] as int,
@@ -202,7 +228,72 @@ class DashboardRepository {
       activeSubscribers: revenue?.activeSubscribers ?? 0,
       newSubscribers: revenue?.newSubscribers ?? 0,
       activePackages: revenue?.activePackages ?? 0,
+      contractRevenue: contractRevenue,
       hadFailures: failedCount > 0,
+    );
+  }
+
+  /// Agrega pagamentos e reembolsos dos contratos no período seleccionado.
+  /// A leitura é paginada para não ficar limitada ao primeiro lote do PostgREST.
+  Future<ContractRevenueSummary> getContractRevenue({
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    const pageSize = 1000;
+    var offset = 0;
+    var grossPaid = 0;
+    var platformFees = 0;
+    var driverNet = 0;
+    var paidEnrollments = 0;
+
+    while (true) {
+      final rows = await _client
+          .from('contract_enrollments')
+          .select('gross_amount_kz, discount_kz, fee_kz, driver_net_kz')
+          .not('paid_at', 'is', null)
+          .gte('paid_at', start.toUtc().toIso8601String())
+          .lte('paid_at', end.toUtc().toIso8601String())
+          .order('paid_at')
+          .range(offset, offset + pageSize - 1);
+
+      for (final row in rows) {
+        final gross = (row['gross_amount_kz'] as num?)?.toInt() ?? 0;
+        final discount = (row['discount_kz'] as num?)?.toInt() ?? 0;
+        grossPaid += (gross - discount).clamp(0, 1 << 31).toInt();
+        platformFees += (row['fee_kz'] as num?)?.toInt() ?? 0;
+        driverNet += (row['driver_net_kz'] as num?)?.toInt() ?? 0;
+        paidEnrollments++;
+      }
+
+      if (rows.length < pageSize) break;
+      offset += pageSize;
+    }
+
+    var refunds = 0;
+    offset = 0;
+    while (true) {
+      final rows = await _client
+          .from('contract_refunds')
+          .select('amount_kz')
+          .gte('created_at', start.toUtc().toIso8601String())
+          .lte('created_at', end.toUtc().toIso8601String())
+          .range(offset, offset + pageSize - 1);
+
+      for (final row in rows) {
+        refunds += (row['amount_kz'] as num?)?.toInt() ?? 0;
+      }
+
+      if (rows.length < pageSize) break;
+      offset += pageSize;
+    }
+
+    return ContractRevenueSummary(
+      grossPaid: grossPaid,
+      refunds: refunds,
+      netReceived: grossPaid - refunds,
+      platformFees: platformFees,
+      driverNet: driverNet,
+      paidEnrollments: paidEnrollments,
     );
   }
 

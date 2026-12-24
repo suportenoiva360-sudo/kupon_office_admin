@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kupon_office_admin/app/theme/app_theme.dart';
-import 'package:kupon_office_admin/core/widgets/kupon_loader.dart';
+import 'package:kupon_office_admin/app/widgets/kupon_loader.dart';
 import 'package:kupon_office_admin/core/utils/peak_multiplier_parser.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kupon_office_admin/core/widgets/app_snackbar.dart';
 
+import 'package:kupon_office_admin/app/widgets/admin_entrance.dart';
 class AdminConfiguracoesPage extends StatefulWidget {
   const AdminConfiguracoesPage({super.key});
 
@@ -844,7 +845,11 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      body: SafeArea(
+      body: AdminEntrance(
+        key: ValueKey('admin_configuracoes_page_entrance'),
+        duration: const Duration(milliseconds: 320),
+        offsetY: 12,
+        child: SafeArea(
         child: _loading
             ? const Center(child: KuponLoader())
             : RefreshIndicator(
@@ -956,6 +961,7 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
                   ),
                 ),
               ),
+      ),
       ),
     );
   }

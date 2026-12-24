@@ -8,7 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kupon_office_admin/app/theme/app_theme.dart';
 import 'package:kupon_office_admin/core/providers/user_provider.dart';
 import 'package:kupon_office_admin/core/widgets/app_snackbar.dart';
-import 'package:kupon_office_admin/core/widgets/kupon_loader.dart';
+import 'package:kupon_office_admin/app/widgets/kupon_loader.dart';
 import 'package:kupon_office_admin/core/routes/app_router.dart'
     show invalidateAdminCache;
 import 'package:kupon_office_admin/features/admin/application/admin_activity_center.dart';
@@ -32,102 +32,128 @@ class _AdminShellState extends State<AdminShell> {
   /// o botão EMERGENCIA abre a página errada.
   static const int _sosIndex = 10;
 
-  static const _destinations = [
-    _NavDestination(
-      branchIndex: 0,
-      icon: Icons.dashboard_outlined,
-      selectedIcon: Icons.dashboard_rounded,
-      label: 'Painel',
+  static const _sections = [
+    _NavSection(
+      title: 'Operações',
+      items: [
+        _NavDestination(
+          branchIndex: 0,
+          icon: Icons.dashboard_outlined,
+          selectedIcon: Icons.dashboard_rounded,
+          label: 'Painel',
+        ),
+        _NavDestination(
+          branchIndex: 13,
+          icon: Icons.route_outlined,
+          selectedIcon: Icons.route_rounded,
+          label: 'Viagens e Trajetos',
+        ),
+        _NavDestination(
+          branchIndex: 16,
+          icon: Icons.alt_route_outlined,
+          selectedIcon: Icons.alt_route_rounded,
+          label: 'Contratos de Rota',
+        ),
+        _NavDestination(
+          branchIndex: 12,
+          icon: Icons.cancel_presentation_outlined,
+          selectedIcon: Icons.cancel_presentation_rounded,
+          label: 'Cancelamentos e Dívidas',
+        ),
+        _NavDestination(
+          branchIndex: 11,
+          icon: Icons.face_retouching_natural_outlined,
+          selectedIcon: Icons.face_retouching_natural_rounded,
+          label: 'Verificações Faciais',
+        ),
+      ],
     ),
-    _NavDestination(
-      branchIndex: 1,
-      icon: Icons.directions_car_outlined,
-      selectedIcon: Icons.directions_car_rounded,
-      label: 'Motoristas',
+    _NavSection(
+      title: 'Pessoas',
+      items: [
+        _NavDestination(
+          branchIndex: 1,
+          icon: Icons.directions_car_outlined,
+          selectedIcon: Icons.directions_car_rounded,
+          label: 'Motoristas',
+        ),
+        _NavDestination(
+          branchIndex: 2,
+          icon: Icons.group_outlined,
+          selectedIcon: Icons.group_rounded,
+          label: 'Utilizadores',
+        ),
+        _NavDestination(
+          branchIndex: 17,
+          icon: Icons.badge_outlined,
+          selectedIcon: Icons.badge_rounded,
+          label: 'Funcionários',
+        ),
+      ],
     ),
-    _NavDestination(
-      branchIndex: 2,
-      icon: Icons.group_outlined,
-      selectedIcon: Icons.group_rounded,
-      label: 'Utilizadores',
+    _NavSection(
+      title: 'Financeiro e Comercial',
+      items: [
+        _NavDestination(
+          branchIndex: 3,
+          icon: Icons.account_balance_wallet_outlined,
+          selectedIcon: Icons.account_balance_wallet_rounded,
+          label: 'Tarifas e Finanças',
+        ),
+        _NavDestination(
+          branchIndex: 7,
+          icon: Icons.card_membership_outlined,
+          selectedIcon: Icons.card_membership_rounded,
+          label: 'Planos',
+        ),
+        _NavDestination(
+          branchIndex: 8,
+          icon: Icons.workspace_premium_outlined,
+          selectedIcon: Icons.workspace_premium_rounded,
+          label: 'Pacotes KupON',
+        ),
+        _NavDestination(
+          branchIndex: 5,
+          icon: Icons.local_offer_outlined,
+          selectedIcon: Icons.local_offer_rounded,
+          label: 'Promoções',
+        ),
+        _NavDestination(
+          branchIndex: 6,
+          icon: Icons.card_giftcard_outlined,
+          selectedIcon: Icons.card_giftcard_rounded,
+          label: 'Recompensas',
+        ),
+      ],
     ),
-    _NavDestination(
-      branchIndex: 3,
-      icon: Icons.account_balance_wallet_outlined,
-      selectedIcon: Icons.account_balance_wallet_rounded,
-      label: 'Tarifas e Finanças',
-    ),
-    _NavDestination(
-      branchIndex: 4,
-      icon: Icons.support_agent_outlined,
-      selectedIcon: Icons.support_agent_rounded,
-      label: 'Tickets de Suporte',
-    ),
-    _NavDestination(
-      branchIndex: 5,
-      icon: Icons.local_offer_outlined,
-      selectedIcon: Icons.local_offer_rounded,
-      label: 'Promoções',
-    ),
-    _NavDestination(
-      branchIndex: 6,
-      icon: Icons.card_giftcard_outlined,
-      selectedIcon: Icons.card_giftcard_rounded,
-      label: 'Recompensas',
-    ),
-    _NavDestination(
-      branchIndex: 7,
-      icon: Icons.card_membership_outlined,
-      selectedIcon: Icons.card_membership_rounded,
-      label: 'Planos',
-    ),
-    _NavDestination(
-      branchIndex: 8,
-      icon: Icons.workspace_premium_outlined,
-      selectedIcon: Icons.workspace_premium_rounded,
-      label: 'Pacotes KupON',
-    ),
-    _NavDestination(
-      branchIndex: 9,
-      icon: Icons.settings_outlined,
-      selectedIcon: Icons.settings_rounded,
-      label: 'Configurações do Sistema',
-    ),
-    _NavDestination(
-      branchIndex: 11,
-      icon: Icons.face_retouching_natural_outlined,
-      selectedIcon: Icons.face_retouching_natural_rounded,
-      label: 'Verificações Faciais',
-    ),
-    _NavDestination(
-      branchIndex: 12,
-      icon: Icons.cancel_presentation_outlined,
-      selectedIcon: Icons.cancel_presentation_rounded,
-      label: 'Cancelamentos e Dívidas',
-    ),
-    _NavDestination(
-      branchIndex: 13,
-      icon: Icons.route_outlined,
-      selectedIcon: Icons.route_rounded,
-      label: 'Viagens e Trajetos',
-    ),
-    _NavDestination(
-      branchIndex: 14,
-      icon: Icons.system_update_alt_outlined,
-      selectedIcon: Icons.system_update_alt_rounded,
-      label: 'Versões e Actualizações',
-    ),
-    _NavDestination(
-      branchIndex: 15,
-      icon: Icons.receipt_long_outlined,
-      selectedIcon: Icons.receipt_long_rounded,
-      label: 'Registo de Eventos',
-    ),
-    _NavDestination(
-      branchIndex: 16,
-      icon: Icons.route_outlined,
-      selectedIcon: Icons.route_rounded,
-      label: 'Contratos de Rota',
+    _NavSection(
+      title: 'Suporte e Sistema',
+      items: [
+        _NavDestination(
+          branchIndex: 4,
+          icon: Icons.support_agent_outlined,
+          selectedIcon: Icons.support_agent_rounded,
+          label: 'Tickets de Suporte',
+        ),
+        _NavDestination(
+          branchIndex: 15,
+          icon: Icons.receipt_long_outlined,
+          selectedIcon: Icons.receipt_long_rounded,
+          label: 'Registo de Eventos',
+        ),
+        _NavDestination(
+          branchIndex: 14,
+          icon: Icons.system_update_alt_outlined,
+          selectedIcon: Icons.system_update_alt_rounded,
+          label: 'Versões e Actualizações',
+        ),
+        _NavDestination(
+          branchIndex: 9,
+          icon: Icons.settings_outlined,
+          selectedIcon: Icons.settings_rounded,
+          label: 'Configurações do Sistema',
+        ),
+      ],
     ),
   ];
 
@@ -279,16 +305,47 @@ class _AdminShellState extends State<AdminShell> {
               child: _buildBrand(),
             ),
           Expanded(
-            child: GridView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                mainAxisExtent: 92,
-              ),
-              itemCount: _destinations.length,
-              itemBuilder: (_, i) => _buildGridTile(i),
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              itemCount: _sections.length,
+              itemBuilder: (_, sectionIndex) {
+                final section = _sections[sectionIndex];
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        2,
+                        sectionIndex == 0 ? 2 : 14,
+                        2,
+                        8,
+                      ),
+                      child: Text(
+                        section.title.toUpperCase(),
+                        style: GoogleFonts.spaceGrotesk(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF9C9896),
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                    ),
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 10,
+                            mainAxisExtent: 92,
+                          ),
+                      itemCount: section.items.length,
+                      itemBuilder: (_, i) => _buildGridTile(section.items[i]),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
           Padding(
@@ -437,7 +494,15 @@ class _AdminShellState extends State<AdminShell> {
   Widget _buildBrand() {
     return Row(
       children: [
-        SvgPicture.asset('assets/icons/kupon-logo.svg', width: 50, height: 50),
+        SvgPicture.asset(
+          'assets/icons/LOGO-KUPON-ERICKSON.svg',
+          width: 50,
+          height: 50,
+          colorFilter: ColorFilter.mode(
+            AppTheme.primaryContainer,
+            BlendMode.srcIn,
+          ),
+        ),
         const SizedBox(width: 10),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -466,8 +531,7 @@ class _AdminShellState extends State<AdminShell> {
     );
   }
 
-  Widget _buildGridTile(int index) {
-    final dest = _destinations[index];
+  Widget _buildGridTile(_NavDestination dest) {
     final isSelected = _nav.currentIndex == dest.branchIndex;
     return GestureDetector(
       onTap: () => _nav.goBranch(
@@ -1082,4 +1146,11 @@ class _NavDestination {
     required this.selectedIcon,
     required this.label,
   });
+}
+
+class _NavSection {
+  final String title;
+  final List<_NavDestination> items;
+
+  const _NavSection({required this.title, required this.items});
 }

@@ -18,7 +18,7 @@ class Province {
   });
 }
 
-/// As 18 províncias de Angola (ordem alfabética).
+/// As 21 províncias de Angola (divisão administrativa actual).
 const kProvinces = [
   Province(
     name: 'Bengo',
@@ -48,13 +48,7 @@ const kProvinces = [
     centerLng: 12.2000,
     zoom: 9.5,
   ),
-  Province(
-    name: 'Cuando Cubango',
-    code: 'CCG',
-    centerLat: -16.3333,
-    centerLng: 18.6667,
-    zoom: 7.0,
-  ),
+  Province(name: 'Cuando', code: 'CUA'),
   Province(
     name: 'Cuanza Norte',
     code: 'CNO',
@@ -69,6 +63,7 @@ const kProvinces = [
     centerLng: 14.9167,
     zoom: 8.0,
   ),
+  Province(name: 'Cubango', code: 'CUB'),
   Province(
     name: 'Cunene',
     code: 'CNN',
@@ -90,6 +85,7 @@ const kProvinces = [
     centerLng: 14.9167,
     zoom: 8.0,
   ),
+  Province(name: 'Icolo e Bengo', code: 'ICO'),
   Province(
     name: 'Luanda',
     code: 'LDA',
@@ -125,6 +121,7 @@ const kProvinces = [
     centerLng: 20.3333,
     zoom: 7.0,
   ),
+  Province(name: 'Moxico Leste', code: 'MXL'),
   Province(
     name: 'Namibe',
     code: 'NMB',

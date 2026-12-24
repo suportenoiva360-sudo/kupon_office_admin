@@ -2,12 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kupon_office_admin/app/theme/app_theme.dart';
-import 'package:kupon_office_admin/core/widgets/kupon_loader.dart';
+import 'package:kupon_office_admin/app/widgets/kupon_loader.dart';
 import 'package:kupon_office_admin/repositories/revenue_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../widgets/payment_requests_section.dart';
 import 'package:kupon_office_admin/core/widgets/app_snackbar.dart';
 
+import 'package:kupon_office_admin/app/widgets/admin_entrance.dart';
 class AdminFinanceiroPage extends StatefulWidget {
   const AdminFinanceiroPage({super.key});
 
@@ -168,7 +169,11 @@ class _AdminFinanceiroPageState extends State<AdminFinanceiroPage>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      body: SafeArea(
+      body: AdminEntrance(
+        key: ValueKey('admin_financeiro_page_entrance'),
+        duration: const Duration(milliseconds: 320),
+        offsetY: 12,
+        child: SafeArea(
         child: NestedScrollView(
           headerSliverBuilder: (context, innerBoxIsScrolled) => [
             SliverToBoxAdapter(
@@ -298,6 +303,7 @@ class _AdminFinanceiroPageState extends State<AdminFinanceiroPage>
                   ],
                 ),
         ),
+      ),
       ),
     );
   }

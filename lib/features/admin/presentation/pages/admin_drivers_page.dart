@@ -3,13 +3,14 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kupon_office_admin/app/theme/app_theme.dart';
-import 'package:kupon_office_admin/core/widgets/kupon_loader.dart';
+import 'package:kupon_office_admin/app/widgets/kupon_loader.dart';
 import 'package:kupon_office_admin/features/admin/presentation/pages/admin_add_driver_page.dart';
 import 'package:kupon_office_admin/features/admin/presentation/widgets/admin_driver_edit_dialog.dart';
 import 'package:kupon_office_admin/features/admin/presentation/widgets/admin_driver_documents.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kupon_office_admin/core/widgets/app_snackbar.dart';
 
+import 'package:kupon_office_admin/app/widgets/admin_entrance.dart';
 class AdminDriversPage extends StatefulWidget {
   const AdminDriversPage({super.key});
 
@@ -167,8 +168,12 @@ class _AdminDriversPageState extends State<AdminDriversPage>
 
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      body: _loading
-          ? const KuponLoader()
+      body: AdminEntrance(
+        key: ValueKey('admin_drivers_page_entrance'),
+        duration: const Duration(milliseconds: 320),
+        offsetY: 12,
+        child: _loading
+          ? const Center(child: KuponLoader())
           : RefreshIndicator(
               onRefresh: _loadDrivers,
               color: AppTheme.primaryContainer,
@@ -199,6 +204,7 @@ class _AdminDriversPageState extends State<AdminDriversPage>
                 ),
               ),
             ),
+      ),
     );
   }
 

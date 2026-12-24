@@ -3,10 +3,11 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kupon_office_admin/app/theme/app_theme.dart';
-import 'package:kupon_office_admin/core/widgets/kupon_loader.dart';
+import 'package:kupon_office_admin/app/widgets/kupon_loader.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kupon_office_admin/core/widgets/app_snackbar.dart';
 
+import 'package:kupon_office_admin/app/widgets/admin_entrance.dart';
 /// KupON v2.1 — Gestão de pacotes do motorista + configuração global
 /// (spec kupon_specs.md §4/§5 e §15.6: preços, viagens grátis, bónus, cotas).
 class AdminDriverPackagesPage extends StatefulWidget {
@@ -708,7 +709,11 @@ class _AdminDriverPackagesPageState extends State<AdminDriverPackagesPage> {
 
     return Scaffold(
       backgroundColor: const Color(0xFF0D0D0D),
-      body: SafeArea(
+      body: AdminEntrance(
+        key: ValueKey('admin_driver_packages_page_entrance'),
+        duration: const Duration(milliseconds: 320),
+        offsetY: 12,
+        child: SafeArea(
         child: RefreshIndicator(
           onRefresh: _load,
           color: AppTheme.primaryContainer,
@@ -897,6 +902,7 @@ class _AdminDriverPackagesPageState extends State<AdminDriverPackagesPage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kupon_office_admin/app/theme/app_theme.dart';
-import 'package:kupon_office_admin/core/widgets/kupon_loader.dart';
+import 'package:kupon_office_admin/app/widgets/kupon_loader.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kupon_office_admin/core/widgets/app_snackbar.dart';
 
+import 'package:kupon_office_admin/app/widgets/admin_entrance.dart';
 /// Cancelamentos e dívidas [fase 4]: dívidas de passageiros (taxas de
 /// cancelamento), compensações aos motoristas, contestações em aberto e
 /// o log de decisões. Ação principal: REVERTER COBRANÇA (RPC reverse_charge)
@@ -313,7 +314,11 @@ class _AdminCancelamentosPageState extends State<AdminCancelamentosPage> {
 
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      body: _loading
+      body: AdminEntrance(
+        key: ValueKey('admin_cancelamentos_page_entrance'),
+        duration: const Duration(milliseconds: 320),
+        offsetY: 12,
+        child: _loading
           ? const Center(child: KuponLoader())
           : SingleChildScrollView(
               padding: EdgeInsets.all(
@@ -382,6 +387,7 @@ class _AdminCancelamentosPageState extends State<AdminCancelamentosPage> {
                 ],
               ),
             ),
+      ),
     );
   }
 
@@ -795,6 +801,9 @@ class _AdminCancelamentosPageState extends State<AdminCancelamentosPage> {
               style: FilledButton.styleFrom(
                 backgroundColor: AppTheme.primaryContainer,
                 foregroundColor: const Color(0xFF050505),
+                // Botão dentro de um Row: o tema do FilledButton tem largura
+                // mínima infinita e isso rebenta neste contexto.
+                minimumSize: const Size(0, 48),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 8,

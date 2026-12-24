@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kupon_office_admin/app/theme/app_theme.dart';
-import 'package:kupon_office_admin/core/widgets/kupon_loader.dart';
+import 'package:kupon_office_admin/app/widgets/kupon_loader.dart';
 import 'package:kupon_office_admin/app/widgets/profile_cover_header.dart';
 import 'package:kupon_office_admin/features/admin/presentation/pages/admin_trip_trail_page.dart';
 import 'package:kupon_office_admin/features/admin/presentation/widgets/admin_driver_documents.dart';
@@ -12,6 +12,7 @@ import 'package:kupon_office_admin/repositories/dashboard_repository.dart'
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kupon_office_admin/core/widgets/app_snackbar.dart';
 
+import 'package:kupon_office_admin/app/widgets/admin_entrance.dart';
 class AdminDriverDetailPage extends StatefulWidget {
   final String driverId;
 
@@ -156,7 +157,7 @@ class _AdminDriverDetailPageState extends State<AdminDriverDetailPage> {
     if (_loading) {
       return const Scaffold(
         backgroundColor: AppTheme.surface,
-        body: KuponLoader(),
+        body: const Center(child: KuponLoader(size: 72)),
       );
     }
     if (_driver == null) {
@@ -172,7 +173,11 @@ class _AdminDriverDetailPageState extends State<AdminDriverDetailPage> {
             ),
           ),
         ),
-        body: Center(
+        body: AdminEntrance(
+          key: ValueKey('admin_driver_detail_page_entrance'),
+          duration: const Duration(milliseconds: 320),
+          offsetY: 12,
+          child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -201,6 +206,7 @@ class _AdminDriverDetailPageState extends State<AdminDriverDetailPage> {
               ],
             ],
           ),
+        ),
         ),
       );
     }

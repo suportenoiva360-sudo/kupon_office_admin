@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kupon_office_admin/app/providers/map_style_provider.dart';
 import 'package:kupon_office_admin/app/theme/app_theme.dart';
-import 'package:kupon_office_admin/core/widgets/kupon_loader.dart';
+import 'package:kupon_office_admin/app/widgets/kupon_loader.dart';
 import 'package:kupon_office_admin/features/admin/presentation/widgets/admin_driver_edit_dialog.dart';
 import 'package:kupon_office_admin/features/admin/presentation/widgets/admin_export_dialog.dart';
 import 'package:kupon_office_admin/features/admin/services/dashboard_export_service.dart';
@@ -16,6 +16,7 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kupon_office_admin/core/widgets/app_snackbar.dart';
 
+import 'package:kupon_office_admin/app/widgets/admin_entrance.dart';
 class AdminDashboardPage extends StatefulWidget {
   const AdminDashboardPage({super.key});
 
@@ -53,6 +54,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   int _grossFares = 0;
   int _activeSubscribers = 0;
   int _newSubscribers = 0;
+  ContractRevenueSummary _contractRevenue = const ContractRevenueSummary();
   List<DailyPoint> _daily = [];
   List<DashAlert> _alerts = [];
   // Chip de categoria ativo nos "Alertas Recentes" ('all' = Todos).
@@ -153,6 +155,37 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
           .subscribe(),
     );
 
+    // Contratos — pagamentos e reembolsos actualizam as receitas do painel.
+    _channels.add(
+      _db
+          .channel('dash-contract-enrollments')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.insert,
+            schema: 'public',
+            table: 'contract_enrollments',
+            callback: (_) => _debouncedRefresh(),
+          )
+          .onPostgresChanges(
+            event: PostgresChangeEvent.update,
+            schema: 'public',
+            table: 'contract_enrollments',
+            callback: (_) => _debouncedRefresh(),
+          )
+          .subscribe(),
+    );
+
+    _channels.add(
+      _db
+          .channel('dash-contract-refunds')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.insert,
+            schema: 'public',
+            table: 'contract_refunds',
+            callback: (_) => _debouncedRefresh(),
+          )
+          .subscribe(),
+    );
+
     // Support tickets — tickets abertos
     _channels.add(
       _db
@@ -228,6 +261,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
           _grossFares = snap.grossFares;
           _activeSubscribers = snap.activeSubscribers;
           _newSubscribers = snap.newSubscribers;
+          _contractRevenue = snap.contractRevenue;
           _daily = snap.daily;
           _alerts = snap.alerts;
           _loading = false;
@@ -462,8 +496,12 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF0A0A0A),
-      body: _loading
-          ? const KuponLoader()
+      body: AdminEntrance(
+        key: ValueKey('admin_dashboard_page_entrance'),
+        duration: const Duration(milliseconds: 320),
+        offsetY: 12,
+        child: _loading
+          ? const Center(child: KuponLoader())
           : RefreshIndicator(
               onRefresh: _loadData,
               color: AppTheme.primaryContainer,
@@ -490,6 +528,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                 ),
               ),
             ),
+      ),
     );
   }
 
@@ -887,6 +926,17 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                   'Comissão ${formatNumber(_commissionRevenue)} · '
                   'Assin. ${formatNumber(_subscriptionRevenue)} · '
                   'Pacotes ${formatNumber(_packageRevenue)}',
+            ),
+            _buildBentoCard(
+              width: cardWidth,
+              icon: Icons.route_rounded,
+              iconColor: const Color(0xFF5AB0FF),
+              label: 'RECEITA DOS CONTRATOS',
+              value: '${formatNumber(_contractRevenue.platformFees)} Kz',
+              footer:
+                  '${_contractRevenue.paidEnrollments} pagamentos · '
+                  'Líquido recebido ${formatNumber(_contractRevenue.netReceived)} Kz · '
+                  'Reembolsos ${formatNumber(_contractRevenue.refunds)} Kz',
             ),
             _buildBentoCard(
               width: cardWidth,

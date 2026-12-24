@@ -1,9 +1,11 @@
+import 'package:kupon_office_admin/app/widgets/kupon_loader.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kupon_office_admin/app/theme/app_theme.dart';
 import 'package:kupon_office_admin/core/widgets/app_snackbar.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:kupon_office_admin/app/widgets/admin_entrance.dart';
 class AdminAppReleasesPage extends StatefulWidget {
   const AdminAppReleasesPage({super.key});
 
@@ -192,8 +194,12 @@ class _AdminAppReleasesPageState extends State<AdminAppReleasesPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF0A0A0A),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
+      body: AdminEntrance(
+        key: ValueKey('admin_app_releases_page_entrance'),
+        duration: const Duration(milliseconds: 320),
+        offsetY: 12,
+        child: _loading
+          ? const Center(child: KuponLoader())
           : ListView(
               padding: const EdgeInsets.all(24),
               children: [
@@ -345,6 +351,7 @@ class _AdminAppReleasesPageState extends State<AdminAppReleasesPage> {
                 ),
               ],
             ),
+      ),
     );
   }
 

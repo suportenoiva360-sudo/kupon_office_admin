@@ -6,6 +6,7 @@ import 'package:kupon_office_admin/app/theme/app_theme.dart';
 import 'package:kupon_office_admin/app/widgets/kupon_loader.dart';
 import 'package:kupon_office_admin/core/widgets/app_snackbar.dart';
 
+import 'package:kupon_office_admin/app/widgets/admin_entrance.dart';
 /// 3.1 — Fila de aprovação das recompensas por convite.
 /// Lista `referral_rewards` (RLS admin) com realtime; aprovar/rejeitar
 /// via RPC `decide_referral_reward` (rejeição exige motivo).
@@ -34,7 +35,10 @@ class _AdminRecompensasPageState extends State<AdminRecompensasPage> {
 
   @override
   void dispose() {
-    _db.removeChannel(_channel!);
+    final channel = _channel;
+    if (channel != null) {
+      _db.removeChannel(channel);
+    }
     super.dispose();
   }
 
@@ -50,36 +54,102 @@ class _AdminRecompensasPageState extends State<AdminRecompensasPage> {
         .subscribe();
   }
 
+  int _loadSeq = 0;
+
   Future<void> _load() async {
+    final seq = ++_loadSeq;
     if (!mounted) return;
     setState(() {
       _loading = _rewards.isEmpty;
       _error = null;
     });
     try {
-      var query = _db
-          .from('referral_rewards')
-          .select(
-            'id,referral_id,referrer_id,referred_id,amount,status,'
-            'rejection_reason,decided_at,created_at,'
-            'referrer:users!referral_rewards_referrer_fk(id,name,phone),'
-            'referred:users!referral_rewards_referred_fk(id,name,phone)',
-          );
-      if (_pendingOnly) {
-        query = query.inFilter('status', ['pending', 'in_review']);
-      }
-      final rows = await query.order('created_at', ascending: false).limit(100);
-      if (!mounted) return;
+      final rows = await _loadRewardsRows();
+      if (!mounted || seq != _loadSeq) return;
       setState(() {
-        _rewards = [for (final r in (rows as List)) Map.from(r as Map)];
+        _rewards = [for (final r in rows) Map.from(r as Map)];
+        _error = null;
         _loading = false;
       });
-    } catch (e) {
-      if (!mounted) return;
+    } on PostgrestException catch (e) {
+      if (!mounted || seq != _loadSeq) return;
+      // Erros transitórios no arranque/troca de aba (ex.: sessão/schema/RLS):
+      // tenta um retry curto antes de expor o banner vermelho.
+      if (seq == _loadSeq) {
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        if (!mounted || seq != _loadSeq) return;
+        try {
+          final rows = await _loadRewardsRows();
+          if (!mounted || seq != _loadSeq) return;
+          setState(() {
+            _rewards = [for (final r in rows) Map.from(r as Map)];
+            _error = null;
+            _loading = false;
+          });
+          return;
+        } catch (_) {}
+      }
+      setState(() {
+        _error = _friendlyLoadError(e);
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted || seq != _loadSeq) return;
       setState(() {
         _error = 'Não foi possível carregar as recompensas.';
         _loading = false;
       });
+    }
+  }
+
+  String _friendlyLoadError(PostgrestException e) {
+    final msg = '${e.message} ${e.details ?? ''} ${e.hint ?? ''}'.toLowerCase();
+    if (msg.contains('permission') ||
+        msg.contains('policy') ||
+        msg.contains('rls') ||
+        e.code == '42501') {
+      return 'Sem permissão para consultar as recompensas (verifique RLS de admin).';
+    }
+    if (msg.contains('does not exist') || e.code == '42P01') {
+      return 'Tabela de recompensas não encontrada (verifique as migrações).';
+    }
+    return 'Não foi possível carregar as recompensas (${e.code ?? 'erro'}).';
+  }
+
+  Future<List<dynamic>> _loadRewardsRows() async {
+    const joinedSelect =
+        'id,referral_id,referrer_id,referred_id,amount,status,'
+        'rejection_reason,decided_at,created_at,'
+        'referrer:users!referral_rewards_referrer_fk(id,name,phone),'
+        'referred:users!referral_rewards_referred_fk(id,name,phone)';
+    const baseSelect =
+        'id,referral_id,referrer_id,referred_id,amount,status,'
+        'rejection_reason,decided_at,created_at';
+
+    Future<List<dynamic>> runQuery(String columns) async {
+      var query = _db.from('referral_rewards').select(columns);
+      if (_pendingOnly) {
+        query = query.inFilter('status', ['pending', 'in_review']);
+      }
+      final rows = await query.order('created_at', ascending: false).limit(100);
+      return rows as List;
+    }
+
+    try {
+      return await runQuery(joinedSelect);
+    } on PostgrestException catch (e) {
+      // Se o join explícito falhar por nome de FK, relação ou RLS em `users`,
+      // cai para consulta base em vez de mostrar erro transitório na fila.
+      final msg = '${e.message} ${e.details ?? ''} ${e.hint ?? ''}'.toLowerCase();
+      if (msg.contains('relationship') ||
+          msg.contains('foreign key') ||
+          msg.contains('users') ||
+          msg.contains('schema cache') ||
+          e.code == 'PGRST200' ||
+          e.code == '42501') {
+        return await runQuery(baseSelect);
+      }
+      rethrow;
     }
   }
 
@@ -190,7 +260,11 @@ class _AdminRecompensasPageState extends State<AdminRecompensasPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      body: SafeArea(
+      body: AdminEntrance(
+        key: ValueKey('admin_recompensas_page_entrance'),
+        duration: const Duration(milliseconds: 320),
+        offsetY: 12,
+        child: SafeArea(
         child: _loading
             ? const Center(child: KuponLoader())
             : RefreshIndicator(
@@ -219,6 +293,7 @@ class _AdminRecompensasPageState extends State<AdminRecompensasPage> {
                   ),
                 ),
               ),
+      ),
       ),
     );
   }
@@ -329,7 +404,10 @@ class _AdminRecompensasPageState extends State<AdminRecompensasPage> {
     return GestureDetector(
       onTap: () {
         if (!active) {
-          setState(() => _pendingOnly = !_pendingOnly);
+          setState(() {
+            _pendingOnly = !_pendingOnly;
+            _error = null;
+          });
           _load();
         }
       },

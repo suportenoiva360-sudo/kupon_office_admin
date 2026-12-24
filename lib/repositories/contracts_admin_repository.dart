@@ -51,8 +51,13 @@ class ContractsAdminRepository {
   Future<List<Map<String, dynamic>>> getDrivers() async {
     final rows = await _db
         .from('drivers')
-        .select('id, user_id, category, users(name, phone)')
-        .limit(500);
+        .select(
+          'id, user_id, category, rating, total_trips, province_id, is_online, users!inner(name, phone, photo_url, role), provinces(name)',
+        )
+        .eq('is_approved', true)
+        .not('users.role', 'eq', 'admin')
+        .order('id')
+        .limit(1000);
     return List<Map<String, dynamic>>.from(rows);
   }
 
@@ -113,11 +118,7 @@ class ContractsAdminRepository {
   }) async {
     final result = await _db.rpc(
       'admin_assign_contract_driver_to_run',
-      params: {
-        'p_run_id': runId,
-        'p_driver_id': driverId,
-        'p_reason': reason,
-      },
+      params: {'p_run_id': runId, 'p_driver_id': driverId, 'p_reason': reason},
     );
     return Map<String, dynamic>.from(result as Map);
   }
@@ -165,8 +166,8 @@ class ContractsAdminRepository {
       raw[row['key'] as String] = row['value'];
     }
     return {
-      'platform_fee_type':
-          (raw['contract_platform_fee_type'] ?? 'percentage').toString(),
+      'platform_fee_type': (raw['contract_platform_fee_type'] ?? 'percentage')
+          .toString(),
       'platform_fee_value': _asNum(raw['contract_platform_fee_value']),
       'wallet_discount_pct': _asNum(raw['contract_wallet_discount_pct']),
     };

@@ -12,9 +12,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kupon_office_admin/app/models/province.dart';
 import 'package:kupon_office_admin/app/providers/map_style_provider.dart';
 import 'package:kupon_office_admin/app/theme/app_theme.dart';
-import 'package:kupon_office_admin/core/widgets/kupon_loader.dart';
+import 'package:kupon_office_admin/app/widgets/kupon_loader.dart';
 import 'package:kupon_office_admin/repositories/dashboard_repository.dart';
 
+import 'package:kupon_office_admin/app/widgets/admin_entrance.dart';
 class AdminMapPage extends StatefulWidget {
   const AdminMapPage({super.key});
 
@@ -812,7 +813,11 @@ class _AdminMapPageState extends State<AdminMapPage>
 
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      body: Stack(
+      body: AdminEntrance(
+        key: ValueKey('admin_map_page_entrance'),
+        duration: const Duration(milliseconds: 320),
+        offsetY: 12,
+        child: Stack(
         children: [
           // ── Full-screen map ──
           FlutterMap(
@@ -845,7 +850,7 @@ class _AdminMapPageState extends State<AdminMapPage>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const KuponLoader(size: 72),
+                    const Center(child: KuponLoader(size: 72)),
                     const SizedBox(height: 12),
                     Text(
                       'A carregar motoristas...',
@@ -919,6 +924,7 @@ class _AdminMapPageState extends State<AdminMapPage>
                 : const SizedBox.shrink(),
           ),
         ],
+      ),
       ),
     );
   }

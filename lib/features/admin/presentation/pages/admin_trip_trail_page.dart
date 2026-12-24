@@ -5,11 +5,12 @@ import 'package:kupon_office_admin/app/providers/map_style_provider.dart';
 import 'package:kupon_office_admin/app/theme/app_theme.dart';
 import 'package:kupon_office_admin/core/services/trip_geometry.dart';
 import 'package:kupon_office_admin/core/services/trip_route_service.dart';
-import 'package:kupon_office_admin/core/widgets/kupon_loader.dart';
+import 'package:kupon_office_admin/app/widgets/kupon_loader.dart';
 import 'package:kupon_office_admin/repositories/trip_trail_repository.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
+import 'package:kupon_office_admin/app/widgets/admin_entrance.dart';
 /// Traço real de uma viagem, para auditoria no painel admin.
 ///
 /// Mostra o mesmo esquema de cores da app: percorrido a verde, rota planeada a
@@ -109,7 +110,11 @@ class _AdminTripTrailPageState extends State<AdminTripTrailPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.surface,
-      body: SafeArea(
+      body: AdminEntrance(
+        key: ValueKey('admin_trip_trail_page_entrance'),
+        duration: const Duration(milliseconds: 320),
+        offsetY: 12,
+        child: SafeArea(
         child: Column(
           children: [
             _buildHeader(),
@@ -150,6 +155,7 @@ class _AdminTripTrailPageState extends State<AdminTripTrailPage> {
             ),
           ],
         ),
+      ),
       ),
     );
   }
