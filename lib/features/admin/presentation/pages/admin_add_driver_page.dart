@@ -90,6 +90,11 @@ class _AdminAddDriverDialogState extends State<AdminAddDriverDialog> {
     final email = _emailCtrl.text.trim();
     final phone = _phoneCtrl.text.trim();
     final password = _passwordCtrl.text;
+    final provinceId = _provinceId;
+    final model = _modelCtrl.text.trim();
+    final color = _colorCtrl.text.trim();
+    final plate = _plateCtrl.text.trim().toUpperCase();
+    final year = int.tryParse(_yearCtrl.text.trim());
 
     if (name.isEmpty || email.isEmpty || phone.isEmpty || password.length < 6) {
       _snack(
@@ -100,6 +105,17 @@ class _AdminAddDriverDialogState extends State<AdminAddDriverDialog> {
     }
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
       _snack('Email inválido.', error: true);
+      return;
+    }
+    if (provinceId == null ||
+        model.isEmpty ||
+        color.isEmpty ||
+        plate.isEmpty ||
+        year == null) {
+      _snack(
+        'Preencha todos os campos obrigatórios do motorista e do veículo.',
+        error: true,
+      );
       return;
     }
 
@@ -120,7 +136,7 @@ class _AdminAddDriverDialogState extends State<AdminAddDriverDialog> {
           'full_name': name,
           'phone': phone,
           'role': 'driver',
-          if (_provinceId != null) 'province_id': _provinceId,
+          'province_id': provinceId,
         },
       );
       final newUserId = resp.user?.id;
@@ -135,18 +151,18 @@ class _AdminAddDriverDialogState extends State<AdminAddDriverDialog> {
         'email': email,
         'phone': phone,
         'role': 'driver',
-        if (_provinceId != null) 'province_id': _provinceId,
+        'province_id': provinceId,
       });
 
       // 3. Linha em drivers (como o novo utilizador).
       await _db.from('drivers').insert({
         'user_id': newUserId,
         'category': _category,
-        'vehicle_model': _modelCtrl.text.trim(),
-        'vehicle_color': _colorCtrl.text.trim(),
-        'vehicle_plate': _plateCtrl.text.trim(),
-        'vehicle_year': int.tryParse(_yearCtrl.text.trim()),
-        'province_id': _provinceId,
+        'vehicle_model': model,
+        'vehicle_color': color,
+        'vehicle_plate': plate,
+        'vehicle_year': year,
+        'province_id': provinceId,
         'is_online': false,
         'is_approved': false,
         'status': 'pending',
