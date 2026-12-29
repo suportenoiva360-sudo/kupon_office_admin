@@ -90,6 +90,12 @@ class _AdminShellState extends State<AdminShell> {
           label: 'Utilizadores',
         ),
         _NavDestination(
+          branchIndex: 19,
+          icon: Icons.verified_user_outlined,
+          selectedIcon: Icons.verified_user_rounded,
+          label: 'Verificações de Identidade',
+        ),
+        _NavDestination(
           branchIndex: 17,
           icon: Icons.badge_outlined,
           selectedIcon: Icons.badge_rounded,
@@ -235,9 +241,13 @@ class _AdminShellState extends State<AdminShell> {
                 title: Row(
                   children: [
                     SvgPicture.asset(
-                      'assets/icons/kupon-logo.svg',
+                      'assets/icons/LOGO-KUPON-ERICKSON.svg',
                       width: 32,
                       height: 32,
+                      colorFilter: ColorFilter.mode(
+                        AppTheme.primaryContainer,
+                        BlendMode.srcIn,
+                      ),
                     ),
                     const SizedBox(width: 9),
                     Text(

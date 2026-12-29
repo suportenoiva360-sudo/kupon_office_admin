@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
@@ -311,8 +312,35 @@ class _AdminEmployeesPageState extends State<AdminEmployeesPage> {
             : 'Senha actualizada.',
       );
     } catch (e) {
-      _snack('Erro ao gerir credenciais: $e', error: true);
+      _snack('Erro ao gerir credenciais: ${_functionErrorMessage(e)}', error: true);
     }
+  }
+
+  String _functionErrorMessage(Object error) {
+    if (error is FunctionException) {
+      final details = error.details;
+      if (details is Map && details['error'] != null) {
+        return details['error'].toString();
+      }
+      if (details is String && details.trim().isNotEmpty) {
+        try {
+          final decoded = jsonDecode(details);
+          if (decoded is Map && decoded['error'] != null) {
+            return decoded['error'].toString();
+          }
+        } catch (_) {
+          // Não é JSON: devolve o texto original.
+        }
+        return details;
+      }
+      if (error.reasonPhrase != null && error.reasonPhrase!.isNotEmpty) {
+        return error.reasonPhrase!;
+      }
+      return 'Falha na operação (${error.status}).';
+    }
+    return error
+        .toString()
+        .replaceFirst(RegExp(r'^Exception:\s*'), '');
   }
 
   @override

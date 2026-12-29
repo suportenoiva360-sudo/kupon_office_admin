@@ -25,6 +25,7 @@ import 'package:kupon_office_admin/features/admin/presentation/pages/admin_event
 import 'package:kupon_office_admin/features/admin/presentation/pages/admin_contracts_page.dart';
 import 'package:kupon_office_admin/features/admin/presentation/pages/admin_employees_page.dart';
 import 'package:kupon_office_admin/features/admin/presentation/pages/admin_deliveries_page.dart';
+import 'package:kupon_office_admin/features/admin/presentation/pages/admin_identity_verifications_page.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -263,6 +264,16 @@ final GoRouter appRouter = GoRouter(
               path: '/entregas',
               pageBuilder: (context, state) =>
                   const NoTransitionPage(child: AdminDeliveriesPage()),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/identidade',
+              pageBuilder: (context, state) => const NoTransitionPage(
+                child: AdminIdentityVerificationsPage(),
+              ),
             ),
           ],
         ),

@@ -89,7 +89,7 @@ class _LoginPageState extends State<LoginPage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   SvgPicture.asset(
-                    'assets/icons/kupon-logo.svg',
+                    'assets/icons/LOGO-KUPON-ERICKSON.svg',
                     height: 80,
                     colorFilter: ColorFilter.mode(
                       const Color.fromRGBO(255, 107, 0, 1),

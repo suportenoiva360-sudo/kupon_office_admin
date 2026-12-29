@@ -5,6 +5,7 @@ import 'package:kupon_office_admin/app/models/province.dart';
 import 'package:kupon_office_admin/repositories/contracts_admin_repository.dart';
 
 import 'package:kupon_office_admin/app/widgets/admin_entrance.dart';
+
 /// Gestão de Contratos de Rota no Admin (sem alterar Assinaturas).
 class AdminContractsPage extends StatefulWidget {
   const AdminContractsPage({super.key});
@@ -181,26 +182,26 @@ class _AdminContractsPageState extends State<AdminContractsPage>
         duration: const Duration(milliseconds: 320),
         offsetY: 12,
         child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _pageHeader(),
-          Expanded(
-            child: _loading
-                ? const Center(child: KuponLoader(size: 72))
-                : _error != null
-                ? _errorState()
-                : TabBarView(
-                    controller: _tabController,
-                    children: [
-                      _buildRoutesTab(),
-                      _buildPricingTab(),
-                      _buildEnrollmentsTab(),
-                      _buildRunsTab(),
-                    ],
-                  ),
-          ),
-        ],
-      ),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _pageHeader(),
+            Expanded(
+              child: _loading
+                  ? const Center(child: KuponLoader(size: 72))
+                  : _error != null
+                  ? _errorState()
+                  : TabBarView(
+                      controller: _tabController,
+                      children: [
+                        _buildRoutesTab(),
+                        _buildPricingTab(),
+                        _buildEnrollmentsTab(),
+                        _buildRunsTab(),
+                      ],
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

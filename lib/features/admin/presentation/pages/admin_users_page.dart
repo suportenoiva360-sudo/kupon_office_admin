@@ -37,6 +37,9 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
   /// userId → nome do plano ativo (só passageiros com subscrição válida).
   final Map<String, String> _activePlans = {};
 
+  /// userId → estado da verificação de identidade mais recente.
+  final Map<String, String> _identityStatus = {};
+
   @override
   void initState() {
     super.initState();
@@ -108,6 +111,24 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
         final planName = plan is Map ? plan['name'] as String? : null;
         if (uid != null && planName != null) _activePlans[uid] = planName;
       }
+
+      _identityStatus.clear();
+      try {
+        final verifications = await _db
+            .from('identity_verifications')
+            .select('user_id, status, created_at')
+            .order('created_at', ascending: false)
+            .limit(2000);
+        for (final row in verifications as List) {
+          final uid = row['user_id'] as String?;
+          final status = row['status'] as String?;
+          if (uid != null && status != null) {
+            _identityStatus.putIfAbsent(uid, () => status);
+          }
+        }
+      } catch (_) {
+        // Tabela pode não estar acessível em ambientes antigos: não bloqueia.
+      }
       for (final t in trips) {
         // Para passageiros, contar apenas corridas concluídas.
         if (t['status'] != 'completed') continue;
@@ -173,6 +194,7 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
             : avg == null
             ? null
             : ((_ratingSum[user['id']] ?? 0) / avg),
+        identityStatus: _identityStatus[user['id']],
       ),
     );
     if (mounted) _load();
@@ -720,6 +742,10 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
                               const SizedBox(width: 6),
                               _blockedBadge(),
                             ],
+                            if (_identityStatus[user['id']] != null) ...[
+                              const SizedBox(width: 6),
+                              _identityBadge(_identityStatus[user['id']]!),
+                            ],
                           ],
                         ),
                         const SizedBox(height: 2),
@@ -898,6 +924,8 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
                           _roleBadge(role),
                           if (role == 'passenger')
                             _planBadge(_activePlans[user['id']]),
+                          if (_identityStatus[user['id']] != null)
+                            _identityBadge(_identityStatus[user['id']]!),
                           if (blocked) _blockedBadge(),
                         ],
                       ),
@@ -1071,6 +1099,29 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
     );
   }
 
+  Widget _identityBadge(String status) {
+    final (label, color) = switch (status) {
+      'approved' => ('BI VERIFICADO', const Color(0xFF4CAF88)),
+      'rejected' => ('BI RECUSADO', const Color(0xFFCF6679)),
+      _ => ('BI PENDENTE', const Color(0xFFFFB74D)),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(100),
+      ),
+      child: Text(
+        label,
+        style: GoogleFonts.spaceGrotesk(
+          fontSize: 9,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
+    );
+  }
+
   String _fmtDate(dynamic v) {
     if (v is! String || v.isEmpty) return '–';
     final d = DateTime.tryParse(v);
@@ -1090,6 +1141,7 @@ class _UserDetailDialog extends StatefulWidget {
     this.driverId,
     required this.totalSpent,
     this.avgRating,
+    this.identityStatus,
   });
 
   final Map<String, dynamic> user;
@@ -1097,6 +1149,7 @@ class _UserDetailDialog extends StatefulWidget {
   final String? driverId;
   final double totalSpent;
   final double? avgRating;
+  final String? identityStatus;
 
   @override
   State<_UserDetailDialog> createState() => _UserDetailDialogState();
@@ -1370,7 +1423,12 @@ class _UserDetailDialogState extends State<_UserDetailDialog> {
               Wrap(
                 spacing: 6,
                 runSpacing: 4,
-                children: [_roleBadge(role), if (blocked) _blockedBadge()],
+                children: [
+                  _roleBadge(role),
+                  if (widget.identityStatus != null)
+                    _identityBadge(widget.identityStatus!),
+                  if (blocked) _blockedBadge(),
+                ],
               ),
             ],
           ),
@@ -1897,6 +1955,29 @@ class _UserDetailDialogState extends State<_UserDetailDialog> {
           fontSize: 9,
           fontWeight: FontWeight.w700,
           color: const Color(0xFFFFB4AB),
+        ),
+      ),
+    );
+  }
+
+  Widget _identityBadge(String status) {
+    final (label, color) = switch (status) {
+      'approved' => ('BI VERIFICADO', const Color(0xFF4CAF88)),
+      'rejected' => ('BI RECUSADO', const Color(0xFFCF6679)),
+      _ => ('BI PENDENTE', const Color(0xFFFFB74D)),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(100),
+      ),
+      child: Text(
+        label,
+        style: GoogleFonts.spaceGrotesk(
+          fontSize: 9,
+          fontWeight: FontWeight.w700,
+          color: color,
         ),
       ),
     );
