@@ -55,6 +55,12 @@ class _AdminShellState extends State<AdminShell> {
           label: 'Contratos de Rota',
         ),
         _NavDestination(
+          branchIndex: 18,
+          icon: Icons.local_shipping_outlined,
+          selectedIcon: Icons.local_shipping_rounded,
+          label: 'Entregas',
+        ),
+        _NavDestination(
           branchIndex: 12,
           icon: Icons.cancel_presentation_outlined,
           selectedIcon: Icons.cancel_presentation_rounded,
@@ -191,6 +197,7 @@ class _AdminShellState extends State<AdminShell> {
       case 'sos':
         AdminAlertSounds.playSos();
       case 'trip':
+      case 'delivery':
         AdminAlertSounds.playNewRequest();
     }
     if (!mounted) return;

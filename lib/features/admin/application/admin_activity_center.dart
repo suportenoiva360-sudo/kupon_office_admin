@@ -114,6 +114,24 @@ class AdminActivityItem {
     );
   }
 
+  /// Novo pedido de entrega (delivery).
+  factory AdminActivityItem.fromDelivery(Map<String, dynamic> row) {
+    final from = (row['pickup_name'] as String?) ?? 'origem';
+    final to = (row['destination_name'] as String?) ?? 'destino';
+    final fare = row['fare'];
+    final fareTxt = (fare == null || '$fare' == 'null') ? '' : ' · Kz $fare';
+    return AdminActivityItem(
+      id: 'delivery:${row['id']}',
+      kind: 'delivery',
+      title: 'Nova entrega',
+      subtitle: '$from → $to$fareTxt',
+      at:
+          DateTime.tryParse(row['created_at'] as String? ?? '') ??
+          DateTime.now(),
+      route: '/entregas',
+    );
+  }
+
   /// Pedido de pagamento na carteira (recarga ou saque de passageiro).
   factory AdminActivityItem.fromPayment(Map<String, dynamic> row) {
     final direction = row['direction'] == 'recarga'
@@ -288,6 +306,7 @@ class AdminActivityCenter extends ChangeNotifier {
       case 'sos':
       case 'approval':
       case 'reward':
+      case 'delivery':
         return 'action';
       case 'ticket':
       case 'reply':
@@ -654,6 +673,25 @@ class AdminActivityCenter extends ChangeNotifier {
               _enrichDriverName(
                 'withdrawal:${payload.newRecord['id']}',
                 '${payload.newRecord['driver_id'] ?? ''}',
+              );
+            },
+          )
+          .subscribe(),
+    );
+    _channels.add(
+      _client
+          .channel('admin-center-deliveries')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.insert,
+            schema: 'public',
+            table: 'delivery_requests',
+            callback: (payload) {
+              if ((payload.newRecord['status'] ?? 'pending') != 'pending') {
+                return;
+              }
+              _offer(
+                AdminActivityItem.fromDelivery(payload.newRecord),
+                live: true,
               );
             },
           )
