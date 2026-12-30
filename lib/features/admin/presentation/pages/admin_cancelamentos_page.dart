@@ -831,6 +831,7 @@ class _AdminCancelamentosPageState extends State<AdminCancelamentosPage> {
     final state = c['state'] as String? ?? 'pending';
     final amount = c['amount'] as int? ?? 0;
     final paidAmt = c['paid_amount'] as int? ?? 0;
+    final advanced = c['platform_advanced_amount'] as int? ?? 0;
     final driver =
         (c['drivers'] as Map<String, dynamic>? ?? {})['users']
             as Map<String, dynamic>? ??
@@ -892,7 +893,9 @@ class _AdminCancelamentosPageState extends State<AdminCancelamentosPage> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '$amount Kz (creditado $paidAmt Kz)$route',
+                  '$amount Kz (creditado $paidAmt Kz'
+                  '${advanced > 0 ? ' · adiantado KupON $advanced Kz' : ''})'
+                  '$route',
                   style: GoogleFonts.spaceGrotesk(
                     fontSize: 12,
                     color: const Color(0xFFE2BFB0),

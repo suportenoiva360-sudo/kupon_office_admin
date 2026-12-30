@@ -3,6 +3,7 @@ import 'package:kupon_office_admin/app/theme/app_theme.dart';
 import 'package:kupon_office_admin/app/widgets/kupon_loader.dart';
 import 'package:kupon_office_admin/app/models/province.dart';
 import 'package:kupon_office_admin/repositories/contracts_admin_repository.dart';
+import 'package:kupon_office_admin/features/admin/presentation/widgets/admin_province_filter.dart';
 
 import 'package:kupon_office_admin/app/widgets/admin_entrance.dart';
 
@@ -32,6 +33,8 @@ class _AdminContractsPageState extends State<AdminContractsPage>
   final _enrollmentSearchCtrl = TextEditingController();
   String _routeStatusFilter = 'all';
   String _enrollmentStatusFilter = 'all';
+  String? _provinceFilterId;
+  String? _provinceFilterName;
   String _feeType = 'percentage';
   bool _savingSettings = false;
   int _paintedTab = 0;
@@ -450,6 +453,10 @@ class _AdminContractsPageState extends State<AdminContractsPage>
       final active = route['is_active'] == true;
       if (_routeStatusFilter == 'active' && !active) return false;
       if (_routeStatusFilter == 'inactive' && active) return false;
+      if (_provinceFilterName != null &&
+          route['province']?.toString() != _provinceFilterName) {
+        return false;
+      }
       if (query.isEmpty) return true;
       final searchable = [
         route['origin_name'],
@@ -485,6 +492,17 @@ class _AdminContractsPageState extends State<AdminContractsPage>
           ),
         ]),
         const SizedBox(height: 16),
+        Align(
+          alignment: Alignment.centerRight,
+          child: AdminProvinceFilter(
+            value: _provinceFilterId,
+            onChanged: (id, name) => setState(() {
+              _provinceFilterId = id;
+              _provinceFilterName = name;
+            }),
+          ),
+        ),
+        const SizedBox(height: 10),
         _toolbar(
           controller: _routeSearchCtrl,
           hint: 'Pesquisar origem, destino ou província',
@@ -1861,10 +1879,14 @@ class _AdminContractsPageState extends State<AdminContractsPage>
           status != _enrollmentStatusFilter) {
         return false;
       }
-      if (query.isEmpty) return true;
       final route = enrollment['contract_routes'] is Map
           ? Map<String, dynamic>.from(enrollment['contract_routes'] as Map)
           : <String, dynamic>{};
+      if (_provinceFilterName != null &&
+          route['province']?.toString() != _provinceFilterName) {
+        return false;
+      }
+      if (query.isEmpty) return true;
       final searchable = [
         route['origin_name'],
         route['destination_name'],
@@ -1918,6 +1940,17 @@ class _AdminContractsPageState extends State<AdminContractsPage>
           ),
         ]),
         const SizedBox(height: 16),
+        Align(
+          alignment: Alignment.centerRight,
+          child: AdminProvinceFilter(
+            value: _provinceFilterId,
+            onChanged: (id, name) => setState(() {
+              _provinceFilterId = id;
+              _provinceFilterName = name;
+            }),
+          ),
+        ),
+        const SizedBox(height: 10),
         _toolbar(
           controller: _enrollmentSearchCtrl,
           hint: 'Pesquisar rota, passageiro ou referência',
@@ -2457,8 +2490,27 @@ class _AdminContractsPageState extends State<AdminContractsPage>
     final closed = _runs
         .where((r) => r['status'] == 'completed' || r['status'] == 'cancelled')
         .length;
+    final visibleRuns = _provinceFilterName == null
+        ? _runs
+        : _runs.where((r) {
+            final route = r['contract_routes'] is Map
+                ? Map<String, dynamic>.from(r['contract_routes'] as Map)
+                : <String, dynamic>{};
+            return route['province']?.toString() == _provinceFilterName;
+          }).toList();
     return _pageBody(
       children: [
+        Align(
+          alignment: Alignment.centerRight,
+          child: AdminProvinceFilter(
+            value: _provinceFilterId,
+            onChanged: (id, name) => setState(() {
+              _provinceFilterId = id;
+              _provinceFilterName = name;
+            }),
+          ),
+        ),
+        const SizedBox(height: 10),
         _buildOverviewStrip([
           _overviewMetric(
             icon: Icons.calendar_month_rounded,
@@ -2492,8 +2544,14 @@ class _AdminContractsPageState extends State<AdminContractsPage>
             message:
                 'As saídas são criadas quando os passageiros aderem a uma rota.',
           )
+        else if (visibleRuns.isEmpty)
+          _emptyState(
+            icon: Icons.search_off_rounded,
+            title: 'Nenhuma saída nesta província',
+            message: 'Altere o filtro de província.',
+          )
         else
-          _cardGrid(_runs.map(_runCard).toList()),
+          _cardGrid(visibleRuns.map(_runCard).toList()),
       ],
     );
   }

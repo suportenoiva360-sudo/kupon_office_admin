@@ -9,6 +9,7 @@ import 'package:kupon_office_admin/app/widgets/kupon_loader.dart';
 import 'package:kupon_office_admin/core/widgets/app_snackbar.dart';
 
 import 'package:kupon_office_admin/app/widgets/admin_entrance.dart';
+import 'package:kupon_office_admin/core/auth/admin_access.dart';
 
 class AdminEmployeesPage extends StatefulWidget {
   const AdminEmployeesPage({super.key});
@@ -773,6 +774,10 @@ class _AdminEmployeesPageState extends State<AdminEmployeesPage> {
                     ? 'Contrato'
                     : 'Temporário',
               ),
+              _tag(
+                Icons.admin_panel_settings_outlined,
+                adminRoleLabel(e['admin_role']?.toString()),
+              ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                 decoration: BoxDecoration(
@@ -937,6 +942,23 @@ class _AdminEmployeesPageState extends State<AdminEmployeesPage> {
   );
 }
 
+String adminRoleLabel(String? role) {
+  switch (role) {
+    case 'super_admin':
+      return 'Super Admin';
+    case 'ops_manager':
+      return 'Gestor de Operações';
+    case 'finance_admin':
+      return 'Admin Financeiro';
+    case 'support_lead':
+      return 'Chefe de Suporte';
+    case 'viewer':
+      return 'Consulta (Viewer)';
+    default:
+      return role?.toString() ?? 'Viewer';
+  }
+}
+
 class _EmployeeDialog extends StatefulWidget {
   final Map<String, dynamic>? employee;
   final List<String> departments;
@@ -976,6 +998,8 @@ class _EmployeeDialogState extends State<_EmployeeDialog> {
   late String _type =
       widget.employee?['employment_type']?.toString() ?? 'permanent';
   late String _status = widget.employee?['status']?.toString() ?? 'active';
+  late String _adminRole =
+      widget.employee?['admin_role']?.toString() ?? 'viewer';
   late String? _provinceId = widget.employee?['province_id']?.toString();
   List<Map<String, dynamic>> _provinces = [];
   bool _loading = true, _saving = false;
@@ -1069,6 +1093,7 @@ class _EmployeeDialogState extends State<_EmployeeDialog> {
             : _provinceId,
         'employment_type': _type,
         'status': _status,
+        'admin_role': _adminRole,
         'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       };
@@ -1249,7 +1274,7 @@ class _EmployeeDialogState extends State<_EmployeeDialog> {
                         ),
                         const SizedBox(height: 12),
                         _select(
-                          'Província de afectação',
+                          'Província de afectação (vazio = todas)',
                           _provinceId ?? '',
                           _provinces
                               .map(
@@ -1291,6 +1316,20 @@ class _EmployeeDialogState extends State<_EmployeeDialog> {
                                     ],
                                   );
                           },
+                        ),
+                        const SizedBox(height: 12),
+                        _select(
+                          'Papel no painel admin (RBAC)',
+                          _adminRole,
+                          [
+                            ('viewer', 'Consulta (Viewer) — apenas leitura'),
+                            ('support_lead', 'Chefe de Suporte'),
+                            ('ops_manager', 'Gestor de Operações'),
+                            ('finance_admin', 'Admin Financeiro'),
+                            if (AdminAccess.instance.role == 'super_admin')
+                              ('super_admin', 'Super Admin — acesso total'),
+                          ],
+                          (v) => setState(() => _adminRole = v),
                         ),
                         const SizedBox(height: 12),
                         TextFormField(

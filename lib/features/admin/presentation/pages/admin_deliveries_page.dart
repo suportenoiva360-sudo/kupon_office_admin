@@ -6,6 +6,7 @@ import 'package:kupon_office_admin/app/widgets/admin_entrance.dart';
 import 'package:kupon_office_admin/app/widgets/kupon_loader.dart';
 import 'package:kupon_office_admin/core/widgets/app_snackbar.dart';
 import 'package:kupon_office_admin/repositories/delivery_admin_repository.dart';
+import 'package:kupon_office_admin/features/admin/presentation/widgets/admin_province_filter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -38,6 +39,7 @@ class _AdminDeliveriesPageState extends State<AdminDeliveriesPage>
   Map<String, dynamic> _metrics = const {};
   List<Map<String, dynamic>> _tariffs = [];
   String _statusFilter = 'all';
+  String? _provinceFilter;
   String? _busyId;
   int _paintedTab = 0;
 
@@ -145,6 +147,10 @@ class _AdminDeliveriesPageState extends State<AdminDeliveriesPage>
     return _deliveries.where((d) {
       final status = d['status']?.toString() ?? '';
       if (_statusFilter != 'all' && status != _statusFilter) return false;
+      if (_provinceFilter != null &&
+          d['province_id'] != _provinceFilter) {
+        return false;
+      }
       if (query.isEmpty) return true;
       final passenger = _mapOf(d['passenger']);
       final driver = _mapOf(d['driver']);
@@ -436,6 +442,12 @@ class _AdminDeliveriesPageState extends State<AdminDeliveriesPage>
         _metricsGrid(),
         const SizedBox(height: 18),
         _searchField(),
+        const SizedBox(height: 10),
+        AdminProvinceFilter(
+          width: 260,
+          value: _provinceFilter,
+          onChanged: (id, _) => setState(() => _provinceFilter = id),
+        ),
         const SizedBox(height: 12),
         _statusFilters(),
         const SizedBox(height: 14),

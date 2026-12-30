@@ -8,6 +8,7 @@ import 'package:kupon_office_admin/core/widgets/app_snackbar.dart';
 import 'package:kupon_office_admin/repositories/driver_repository.dart';
 
 import 'package:kupon_office_admin/app/widgets/admin_entrance.dart';
+import 'package:kupon_office_admin/features/admin/presentation/widgets/admin_province_filter.dart';
 class AdminUsersPage extends StatefulWidget {
   const AdminUsersPage({super.key});
 
@@ -22,6 +23,7 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
   bool _loading = true;
   bool _gridMode = false;
   String? _roleFilter;
+  String? _provinceFilter;
   List<Map<String, dynamic>> _users = [];
 
   // Passageiros: corridas dos últimos 90 dias. Motoristas: total de
@@ -161,6 +163,11 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
     var list = _users;
     if (_roleFilter != null) {
       list = list.where((u) => u['role'] == _roleFilter).toList();
+    }
+    if (_provinceFilter != null) {
+      list = list
+          .where((u) => u['province_id'] == _provinceFilter)
+          .toList();
     }
     final q = _searchCtrl.text.trim().toLowerCase();
     if (q.isNotEmpty) {
@@ -476,6 +483,11 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
                 ),
               ),
             ),
+          ),
+          const SizedBox(width: 14),
+          AdminProvinceFilter(
+            value: _provinceFilter,
+            onChanged: (id, _) => setState(() => _provinceFilter = id),
           ),
           const SizedBox(width: 14),
           _buildRoleDropdown(),

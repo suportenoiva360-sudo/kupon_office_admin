@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:kupon_office_admin/core/widgets/app_snackbar.dart';
 
 import 'package:kupon_office_admin/app/widgets/admin_entrance.dart';
+import 'package:kupon_office_admin/features/admin/presentation/widgets/admin_province_filter.dart';
 class AdminDriversPage extends StatefulWidget {
   const AdminDriversPage({super.key});
 
@@ -29,6 +30,7 @@ class _AdminDriversPageState extends State<AdminDriversPage>
   bool _gridMode = false;
   int _activeTab = 0; // 0: All, 1: Online, 2: Offline, 3: On Trip
   String _selectedCategory = 'All';
+  String? _provinceFilter;
 
   late final AnimationController _pulseController;
   Timer? _statusTimer;
@@ -121,6 +123,12 @@ class _AdminDriversPageState extends State<AdminDriversPage>
         final cat = (d['category'] as String? ?? '').toLowerCase();
         return cat == _selectedCategory.toLowerCase();
       }).toList();
+    }
+
+    if (_provinceFilter != null) {
+      list = list
+          .where((d) => d['province_id'] == _provinceFilter)
+          .toList();
     }
 
     final q = _searchCtrl.text.trim().toLowerCase();
@@ -597,6 +605,12 @@ class _AdminDriversPageState extends State<AdminDriversPage>
                           ),
                         ],
                       ),
+                    ),
+                    const SizedBox(width: 14),
+                    AdminProvinceFilter(
+                      value: _provinceFilter,
+                      onChanged: (id, _) =>
+                          setState(() => _provinceFilter = id),
                     ),
                     const SizedBox(width: 14),
                     _buildViewToggle(),

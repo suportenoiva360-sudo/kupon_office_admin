@@ -26,36 +26,75 @@ import 'package:kupon_office_admin/features/admin/presentation/pages/admin_contr
 import 'package:kupon_office_admin/features/admin/presentation/pages/admin_employees_page.dart';
 import 'package:kupon_office_admin/features/admin/presentation/pages/admin_deliveries_page.dart';
 import 'package:kupon_office_admin/features/admin/presentation/pages/admin_identity_verifications_page.dart';
+import 'package:kupon_office_admin/core/auth/admin_access.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
-bool? _isAdminCache;
-String? _cachedUserId;
-
 Future<bool> _isAdmin() async {
-  final userId = Supabase.instance.client.auth.currentUser?.id;
-  if (userId == null) return false;
-
-  if (_isAdminCache != null && _cachedUserId == userId) return _isAdminCache!;
-
-  try {
-    final profile = await Supabase.instance.client
-        .from('users')
-        .select('role')
-        .eq('id', userId)
-        .maybeSingle();
-
-    _isAdminCache = profile?['role'] == 'admin';
-    _cachedUserId = userId;
-    return _isAdminCache!;
-  } catch (_) {
-    return false;
-  }
+  if (Supabase.instance.client.auth.currentUser == null) return false;
+  await AdminAccess.instance.load();
+  return AdminAccess.instance.isAdmin;
 }
 
 void invalidateAdminCache() {
-  _isAdminCache = null;
-  _cachedUserId = null;
+  AdminAccess.instance.reset();
+}
+
+/// Permissão necessária para cada rota do painel.
+String? _permissionForLocation(String location) {
+  if (location == '/dashboard') return 'dashboard.view';
+  if (location == '/motoristas') return 'drivers.view';
+  if (location == '/usuarios' || location.startsWith('/motorista/')) {
+    return 'users.view';
+  }
+  if (location == '/financeiro') return 'finance.view';
+  if (location == '/suporte') return 'support.view';
+  if (location == '/promocoes') return 'promotions.view';
+  if (location == '/recompensas') return 'rewards.view';
+  if (location == '/planos') return 'plans.view';
+  if (location == '/pacotes') return 'packages.view';
+  if (location == '/configuracoes') return 'settings.manage';
+  if (location == '/sos') return 'sos.view';
+  if (location == '/verificacoes') return 'face_reviews.view';
+  if (location == '/cancelamentos') return 'cancellations.view';
+  if (location == '/viagens') return 'trips.view';
+  if (location == '/versoes') return 'releases.view';
+  if (location == '/eventos') return 'events.view';
+  if (location == '/contratos') return 'contracts.view';
+  if (location == '/funcionarios') return 'employees.manage';
+  if (location == '/entregas') return 'deliveries.view';
+  if (location == '/identidade') return 'identity.view';
+  return null;
+}
+
+const _orderedRoutes = <(String, String)>[
+  ('/dashboard', 'dashboard.view'),
+  ('/viagens', 'trips.view'),
+  ('/motoristas', 'drivers.view'),
+  ('/usuarios', 'users.view'),
+  ('/entregas', 'deliveries.view'),
+  ('/contratos', 'contracts.view'),
+  ('/cancelamentos', 'cancellations.view'),
+  ('/verificacoes', 'face_reviews.view'),
+  ('/identidade', 'identity.view'),
+  ('/financeiro', 'finance.view'),
+  ('/planos', 'plans.view'),
+  ('/pacotes', 'packages.view'),
+  ('/promocoes', 'promotions.view'),
+  ('/recompensas', 'rewards.view'),
+  ('/suporte', 'support.view'),
+  ('/sos', 'sos.view'),
+  ('/funcionarios', 'employees.manage'),
+  ('/eventos', 'events.view'),
+  ('/versoes', 'releases.view'),
+  ('/configuracoes', 'settings.manage'),
+];
+
+String? _firstAllowedRoute() {
+  for (final (path, permission) in _orderedRoutes) {
+    if (AdminAccess.instance.has(permission)) return path;
+  }
+  return null;
 }
 
 final GoRouter appRouter = GoRouter(
@@ -67,14 +106,21 @@ final GoRouter appRouter = GoRouter(
     final onLogin = state.matchedLocation == '/login';
 
     if (!loggedIn && !onLogin) return '/login';
-    if (loggedIn && onLogin) {
+    if (loggedIn) {
       final admin = await _isAdmin();
-      return admin ? '/dashboard' : null;
-    }
-
-    if (loggedIn && !onLogin) {
-      final admin = await _isAdmin();
-      if (!admin) return '/login';
+      if (!admin) {
+        if (!onLogin) return '/login';
+        return null;
+      }
+      final required = _permissionForLocation(state.matchedLocation);
+      if (required != null && !AdminAccess.instance.has(required)) {
+        return _firstAllowedRoute() ?? '/login';
+      }
+      if (onLogin) {
+        final first = _firstAllowedRoute();
+        if (first == null) return null;
+        return first;
+      }
     }
 
     return null;

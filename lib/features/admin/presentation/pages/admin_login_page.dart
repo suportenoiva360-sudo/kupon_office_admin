@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:kupon_office_admin/app/theme/app_theme.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:kupon_office_admin/core/auth/admin_access.dart';
 
 import 'package:kupon_office_admin/app/widgets/admin_entrance.dart';
 
@@ -65,36 +66,23 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
       final userId = res.user?.id;
       if (userId == null) throw Exception('Usuário não encontrado');
 
-      // Verifica se tem role admin na tabela users
-      final profile = await Supabase.instance.client
-          .from('users')
-          .select('role')
-          .eq('id', userId)
-          .maybeSingle();
-
-      final employeeAccess = await Supabase.instance.client
-          .from('company_employees')
-          .select('status, has_admin_access, access_revoked_at')
-          .eq('auth_user_id', userId)
-          .maybeSingle();
-
-      final hasEmployeeRecord = employeeAccess != null;
-      final employeeAllowed =
-          employeeAccess?['has_admin_access'] == true &&
-          employeeAccess?['status'] == 'active' &&
-          employeeAccess?['access_revoked_at'] == null;
-
-      if (profile?['role'] != 'admin' ||
-          (hasEmployeeRecord && !employeeAllowed)) {
+      // RBAC: o servidor calcula se a conta é admin ativa e as permissões do
+      // papel (company_employees.admin_role + overrides extra/deny).
+      AdminAccess.instance.reset();
+      await AdminAccess.instance.load(force: true);
+      if (!AdminAccess.instance.isAdmin) {
         await Supabase.instance.client.auth.signOut();
         throw Exception('Acesso restrito a administradores activos');
       }
 
-      if (hasEmployeeRecord) {
+      try {
         await Supabase.instance.client
             .from('company_employees')
             .update({'last_login_at': DateTime.now().toUtc().toIso8601String()})
             .eq('auth_user_id', userId);
+      } catch (_) {
+        // Funcionário sem employees.manage não consegue atualizar o próprio
+        // registo diretamente; o login não deve falhar por isso.
       }
 
       await _saveTrustPreference();

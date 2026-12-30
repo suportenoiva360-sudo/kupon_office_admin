@@ -6,6 +6,7 @@ import 'package:kupon_office_admin/features/admin/presentation/pages/admin_trip_
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:kupon_office_admin/app/widgets/admin_entrance.dart';
+import 'package:kupon_office_admin/features/admin/presentation/widgets/admin_province_filter.dart';
 /// Página **Viagens**: pesquisa global das últimas viagens para auditoria.
 ///
 /// Complementa o separador Viagens do detalhe do motorista (que só mostra as
@@ -26,6 +27,7 @@ class _AdminTripsPageState extends State<AdminTripsPage> {
   bool _loading = true;
   bool _loadFailed = false;
   String _filter = 'all';
+  String? _provinceFilter;
   List<Map<String, dynamic>> _trips = [];
 
   @override
@@ -49,7 +51,7 @@ class _AdminTripsPageState extends State<AdminTripsPage> {
       final rows = await _db
           .from('trips')
           .select(
-            'id, status, category, created_at, completed_at, '
+            'id, status, category, province_id, created_at, completed_at, '
             'pickup_name, destination_name, pickup_lat, pickup_lng, '
             'destination_lat, destination_lng, distance, traveled_km, '
             'duration, fare, estimated_fare, '
@@ -77,6 +79,10 @@ class _AdminTripsPageState extends State<AdminTripsPage> {
     return _trips.where((trip) {
       final status = trip['status']?.toString() ?? 'pending';
       if (_filter != 'all' && status != _filter) return false;
+      if (_provinceFilter != null &&
+          trip['province_id'] != _provinceFilter) {
+        return false;
+      }
       if (query.isEmpty) return true;
       final haystack = [
         trip['id'],
@@ -110,7 +116,17 @@ class _AdminTripsPageState extends State<AdminTripsPage> {
                   const SizedBox(height: 20),
                   _buildSearchRow(),
                   const SizedBox(height: 12),
-                  _buildFilters(),
+                  Row(
+                    children: [
+                      Expanded(child: _buildFilters()),
+                      const SizedBox(width: 12),
+                      AdminProvinceFilter(
+                        value: _provinceFilter,
+                        onChanged: (id, _) =>
+                            setState(() => _provinceFilter = id),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 16),
                   if (_loadFailed)
                     _buildMessage(
@@ -130,7 +146,10 @@ class _AdminTripsPageState extends State<AdminTripsPage> {
                       text: 'Nada corresponde à pesquisa.',
                       action: () {
                         _searchCtrl.clear();
-                        setState(() => _filter = 'all');
+                        setState(() {
+                          _filter = 'all';
+                          _provinceFilter = null;
+                        });
                       },
                     )
                   else

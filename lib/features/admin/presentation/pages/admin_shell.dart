@@ -11,6 +11,7 @@ import 'package:kupon_office_admin/core/widgets/app_snackbar.dart';
 import 'package:kupon_office_admin/app/widgets/kupon_loader.dart';
 import 'package:kupon_office_admin/core/routes/app_router.dart'
     show invalidateAdminCache;
+import 'package:kupon_office_admin/core/auth/admin_access.dart';
 import 'package:kupon_office_admin/features/admin/application/admin_activity_center.dart';
 import 'package:kupon_office_admin/features/admin/support/admin_system_notifications.dart';
 import 'package:kupon_office_admin/features/admin/support/admin_alert_sounds.dart';
@@ -41,36 +42,42 @@ class _AdminShellState extends State<AdminShell> {
           icon: Icons.dashboard_outlined,
           selectedIcon: Icons.dashboard_rounded,
           label: 'Painel',
+          permission: 'dashboard.view',
         ),
         _NavDestination(
           branchIndex: 13,
           icon: Icons.route_outlined,
           selectedIcon: Icons.route_rounded,
           label: 'Viagens e Trajetos',
+          permission: 'trips.view',
         ),
         _NavDestination(
           branchIndex: 16,
           icon: Icons.alt_route_outlined,
           selectedIcon: Icons.alt_route_rounded,
           label: 'Contratos de Rota',
+          permission: 'contracts.view',
         ),
         _NavDestination(
           branchIndex: 18,
           icon: Icons.local_shipping_outlined,
           selectedIcon: Icons.local_shipping_rounded,
           label: 'Entregas',
+          permission: 'deliveries.view',
         ),
         _NavDestination(
           branchIndex: 12,
           icon: Icons.cancel_presentation_outlined,
           selectedIcon: Icons.cancel_presentation_rounded,
           label: 'Cancelamentos e Dívidas',
+          permission: 'cancellations.view',
         ),
         _NavDestination(
           branchIndex: 11,
           icon: Icons.face_retouching_natural_outlined,
           selectedIcon: Icons.face_retouching_natural_rounded,
           label: 'Verificações Faciais',
+          permission: 'face_reviews.view',
         ),
       ],
     ),
@@ -82,24 +89,28 @@ class _AdminShellState extends State<AdminShell> {
           icon: Icons.directions_car_outlined,
           selectedIcon: Icons.directions_car_rounded,
           label: 'Motoristas',
+          permission: 'drivers.view',
         ),
         _NavDestination(
           branchIndex: 2,
           icon: Icons.group_outlined,
           selectedIcon: Icons.group_rounded,
           label: 'Utilizadores',
+          permission: 'users.view',
         ),
         _NavDestination(
           branchIndex: 19,
           icon: Icons.verified_user_outlined,
           selectedIcon: Icons.verified_user_rounded,
           label: 'Verificações de Identidade',
+          permission: 'identity.view',
         ),
         _NavDestination(
           branchIndex: 17,
           icon: Icons.badge_outlined,
           selectedIcon: Icons.badge_rounded,
           label: 'Funcionários',
+          permission: 'employees.manage',
         ),
       ],
     ),
@@ -111,30 +122,35 @@ class _AdminShellState extends State<AdminShell> {
           icon: Icons.account_balance_wallet_outlined,
           selectedIcon: Icons.account_balance_wallet_rounded,
           label: 'Tarifas e Finanças',
+          permission: 'finance.view',
         ),
         _NavDestination(
           branchIndex: 7,
           icon: Icons.card_membership_outlined,
           selectedIcon: Icons.card_membership_rounded,
           label: 'Planos',
+          permission: 'plans.view',
         ),
         _NavDestination(
           branchIndex: 8,
           icon: Icons.workspace_premium_outlined,
           selectedIcon: Icons.workspace_premium_rounded,
           label: 'Pacotes KupON',
+          permission: 'packages.view',
         ),
         _NavDestination(
           branchIndex: 5,
           icon: Icons.local_offer_outlined,
           selectedIcon: Icons.local_offer_rounded,
           label: 'Promoções',
+          permission: 'promotions.view',
         ),
         _NavDestination(
           branchIndex: 6,
           icon: Icons.card_giftcard_outlined,
           selectedIcon: Icons.card_giftcard_rounded,
           label: 'Recompensas',
+          permission: 'rewards.view',
         ),
       ],
     ),
@@ -146,24 +162,28 @@ class _AdminShellState extends State<AdminShell> {
           icon: Icons.support_agent_outlined,
           selectedIcon: Icons.support_agent_rounded,
           label: 'Tickets de Suporte',
+          permission: 'support.view',
         ),
         _NavDestination(
           branchIndex: 15,
           icon: Icons.receipt_long_outlined,
           selectedIcon: Icons.receipt_long_rounded,
           label: 'Registo de Eventos',
+          permission: 'events.view',
         ),
         _NavDestination(
           branchIndex: 14,
           icon: Icons.system_update_alt_outlined,
           selectedIcon: Icons.system_update_alt_rounded,
           label: 'Versões e Actualizações',
+          permission: 'releases.view',
         ),
         _NavDestination(
           branchIndex: 9,
           icon: Icons.settings_outlined,
           selectedIcon: Icons.settings_rounded,
           label: 'Configurações do Sistema',
+          permission: 'settings.manage',
         ),
       ],
     ),
@@ -311,6 +331,29 @@ class _AdminShellState extends State<AdminShell> {
     final userProv = context.watch<UserProvider>();
     final adminName = userProv.profile?['name'] ?? 'Admin Profile';
     final adminPhoto = userProv.userPhoto;
+    return ListenableBuilder(
+      listenable: AdminAccess.instance,
+      builder: (context, _) => _buildSidebarContentInner(
+        showBrand: showBrand,
+        adminName: adminName,
+        adminPhoto: adminPhoto,
+      ),
+    );
+  }
+
+  Widget _buildSidebarContentInner({
+    required bool showBrand,
+    required String adminName,
+    required String? adminPhoto,
+  }) {
+    final access = AdminAccess.instance;
+    final sections = _sections
+        .map((s) => _NavSection(
+              title: s.title,
+              items: s.items.where((i) => access.has(i.permission)).toList(),
+            ))
+        .where((s) => s.items.isNotEmpty)
+        .toList();
 
     return Container(
       color: const Color(0xFF131313),
@@ -324,9 +367,9 @@ class _AdminShellState extends State<AdminShell> {
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              itemCount: _sections.length,
+              itemCount: sections.length,
               itemBuilder: (_, sectionIndex) {
-                final section = _sections[sectionIndex];
+                final section = sections[sectionIndex];
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -371,11 +414,12 @@ class _AdminShellState extends State<AdminShell> {
               children: [
                 const Divider(color: Color(0xFF2A2A2A), height: 1),
                 const SizedBox(height: 16),
-                GestureDetector(
-                  onTap: () => _nav.goBranch(
-                    _sosIndex,
-                    initialLocation: _nav.currentIndex == _sosIndex,
-                  ),
+                if (access.has('sos.view'))
+                  GestureDetector(
+                    onTap: () => _nav.goBranch(
+                      _sosIndex,
+                      initialLocation: _nav.currentIndex == _sosIndex,
+                    ),
                   child: Container(
                     height: 48,
                     width: double.infinity,
@@ -462,7 +506,7 @@ class _AdminShellState extends State<AdminShell> {
                             overflow: TextOverflow.ellipsis,
                           ),
                           Text(
-                            'ACESSO MASTER',
+                            access.roleLabel,
                             style: GoogleFonts.spaceGrotesk(
                               fontSize: 9,
                               fontWeight: FontWeight.w700,
@@ -1156,12 +1200,14 @@ class _NavDestination {
   final IconData icon;
   final IconData selectedIcon;
   final String label;
+  final String permission;
 
   const _NavDestination({
     required this.branchIndex,
     required this.icon,
     required this.selectedIcon,
     required this.label,
+    required this.permission,
   });
 }
 

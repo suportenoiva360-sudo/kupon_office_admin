@@ -679,7 +679,7 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
         ('cancel_stall_min', 'sem progresso', _capStallMinCtrl),
         (
           'cancel_debt_review_threshold',
-          'limiar de revisão',
+          'limite de bloqueio por dívidas',
           _capRevThreshCtrl,
         ),
         (
@@ -945,10 +945,13 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
                       _buildSectionHeader(
                         'Regras de Cancelamento',
                         'Faixas de taxa por deslocação do motorista, atrasos, '
-                            'deteção de sem progresso e contestação de dívidas '
-                            '(configurações cancel_fee_bands / cancel_delay_* / '
+                            'deteção de sem progresso e contestação de dívidas. '
+                            'O campo BLOQUEIO (DÍV.) define quantas dívidas '
+                            'pendentes bloqueiam novas viagens e entregas '
+                            '(0 desativa o bloqueio). Configurações '
+                            'cancel_fee_bands / cancel_delay_* / '
                             'cancel_stall_min / cancel_debt_review_threshold / '
-                            'cancel_dispute_paid_window_days).',
+                            'cancel_dispute_paid_window_days.',
                         Icons.cancel_presentation_rounded,
                       ),
                       const SizedBox(height: 14),
@@ -1740,7 +1743,7 @@ class _AdminConfiguracoesPageState extends State<AdminConfiguracoesPage> {
               const SizedBox(width: 12),
               field('SEM PROGRESSO', 'min', _capStallMinCtrl),
               const SizedBox(width: 12),
-              field('REVISÃO (PEND)', 'u', _capRevThreshCtrl),
+              field('BLOQUEIO (DÍV.)', 'u', _capRevThreshCtrl),
               const SizedBox(width: 12),
               field('CONTESTAR DIAS', 'd', _capDisputeDaysCtrl),
             ],
